@@ -2,6 +2,7 @@ import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { TagsManager, type TagEntry, type TriggerEntry } from './tags-manager';
 import { TagAliasesManager, type AliasRow } from './tag-aliases-manager';
+import { TagSharingManager, type ShareRow } from './tag-sharing-manager';
 
 export default async function TagsPage({
   params,
@@ -21,6 +22,8 @@ export default async function TagsPage({
         uses: true,
         modOnly: true,
         nsfw: true,
+        shared: true,
+        publicId: true,
         aliases: { select: { id: true, name: true } },
       },
       orderBy: { name: 'asc' },
@@ -38,6 +41,13 @@ export default async function TagsPage({
   const aliases: AliasRow[] = tags.flatMap((tag) =>
     tag.aliases.map((alias) => ({ id: alias.id, name: alias.name, tagName: tag.name })),
   );
+
+  const shareRows: ShareRow[] = tags.map((tag) => ({
+    name: tag.name,
+    shared: tag.shared,
+    publicId: tag.publicId,
+    nsfw: tag.nsfw,
+  }));
 
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 px-6 py-10">
@@ -61,6 +71,8 @@ export default async function TagsPage({
         tagNames={tags.map((tag) => tag.name)}
         aliases={aliases}
       />
+
+      <TagSharingManager botId={botId} guildDiscordId={guildId} tags={shareRows} />
     </main>
   );
 }

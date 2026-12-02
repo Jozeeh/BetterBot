@@ -8,6 +8,7 @@ export const metadata: Metadata = {
     template: '%s · BetterBot',
   },
   description: 'Plataforma autoalojada de gestión para bots de Discord',
+  // El panel no se indexa; la página de tags compartidos define su propio robot.
   robots: {
     index: false,
     follow: false,
