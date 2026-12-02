@@ -90,6 +90,7 @@ export const guildModules: ModuleDefinition[] = [
       { key: 'automod-channels', label: 'Canales especiales', query: '#canales-especiales' },
     ],
   },
+  { key: 'auto-purge', label: 'Auto-purge', icon: Timer, href: 'auto-purge' },
   {
     key: 'roles',
     label: 'Roles',
