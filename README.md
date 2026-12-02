@@ -22,7 +22,7 @@ Plataforma autoalojada para gestionar bots de Discord desde una interfaz web. Un
 | Reaction roles   | 8 tipos de comportamiento, hasta 20 pares por mensaje y reparto automático                            |
 | Tags             | Comandos personalizados con TagScript, validación y vista previa                                      |
 | Triggers         | Respuestas automáticas por patrón, incluyendo expresiones regulares                                   |
-| Embeds           | Creación de embeds desde comando o panel                                                              |
+| Embeds           | Plantillas reutilizables, envío a cualquier canal y edición de mensajes ya enviados                   |
 | Bienvenidas      | Mensajes de entrada, salida, baneo y privado con variables                                            |
 | Registros        | 21 eventos con canales separados por categoría                                                        |
 | Niveles          | XP por mensaje, tarjetas renderizadas, recompensas por rol y leaderboard                              |
@@ -41,6 +41,15 @@ Cada servidor tiene una sección **Módulos** en el panel con un interruptor por
 - Desactivar un módulo no borra su configuración: al reactivarlo se recupera lo que ya estaba guardado.
 - Los ajustes existentes se conservan tal cual: un módulo que ya estaba activo sigue activo.
 - El bot comprueba el estado con una caché en memoria de diez segundos, que es lo que tarda un cambio del panel en aplicarse.
+
+### Embeds
+
+La sección **Embeds** del panel combina un constructor visual con una pestaña de JSON crudo.
+
+- Cada embed guardado es una **plantilla** independiente. Puedes tener tantas como quieras y enviar cualquiera de ellas a cualquier canal, las veces que haga falta. Nada se publica solo: el envío siempre lo inicia el botón **Enviar**.
+- El canal de destino se elige entre los canales de texto y de anuncios del servidor en los que el bot puede escribir. El panel los obtiene de la API de Discord con el token del bot y los guarda en memoria cinco minutos; si la consulta falla, se puede escribir el ID a mano.
+- Para **editar un mensaje ya enviado**, pega su ID o su enlace y pulsa **Cargar**. El panel descarga el mensaje, comprueba que lo envió el propio bot y carga su embed en el editor. **Actualizar mensaje** modifica ese mismo mensaje; también puedes guardarlo como plantilla nueva.
+- Cada envío y cada edición quedan en la auditoría (`embed.send`, `embed.update`). Con el módulo desactivado se pueden preparar plantillas, pero no enviarlas ni editar mensajes.
 
 ## Comandos
 
