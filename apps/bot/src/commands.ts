@@ -14,6 +14,7 @@ import { communityCommands, runCommunityCommand } from './community/commands';
 import { logCommands, runLogCommand } from './logging/commands';
 import { levelCommands, runLevelCommand } from './levels/commands';
 import { infoCommands, runInfoCommand } from './info/commands';
+import { voiceLinkCommands, runVoiceLinkCommand } from './utilities/voicelink-commands';
 
 interface Handler {
   data: RESTPostAPIChatInputApplicationCommandsJSONBody;
@@ -128,6 +129,7 @@ const moduleCommands: Array<() => RESTPostAPIChatInputApplicationCommandsJSONBod
   logCommands,
   levelCommands,
   infoCommands,
+  voiceLinkCommands,
 ];
 
 const runners: Array<
@@ -142,6 +144,7 @@ const runners: Array<
   runLogCommand,
   runLevelCommand,
   runInfoCommand,
+  runVoiceLinkCommand,
 ];
 
 /**

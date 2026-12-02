@@ -301,6 +301,13 @@ export const commands: CommandDefinition[] = [
     category: 'info',
     implemented: true,
   },
+  {
+    name: 'voicelink',
+    description: 'Gestiona los roles vinculados a canales de voz',
+    category: 'roles',
+    requiresPermission: 'ManageRoles',
+    implemented: true,
+  },
 ];
 
 export function getCommand(name: string): CommandDefinition | undefined {
