@@ -6,6 +6,8 @@ import { PrismaClient } from '../generated/sqlite/index';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DB_FILE = resolve(ROOT, 'test-votes.db');
+// En Windows el fichero puede seguir bloqueado unos instantes tras desconectar.
+const REMOVE_OPTIONS = { force: true, maxRetries: 10, retryDelay: 200 };
 const URL = `file:${DB_FILE.replace(/\\/g, '/')}`;
 
 let client: PrismaClient;
@@ -14,7 +16,7 @@ let guildId = '';
 
 beforeAll(() => {
   for (const suffix of ['', '-journal', '-wal', '-shm']) {
-    rmSync(`${DB_FILE}${suffix}`, { force: true });
+    rmSync(`${DB_FILE}${suffix}`, REMOVE_OPTIONS);
   }
 
   const prismaCli = resolve(ROOT, 'node_modules', 'prisma', 'build', 'index.js');
@@ -46,7 +48,7 @@ afterAll(async () => {
   await client?.$disconnect();
   for (const suffix of ['', '-journal', '-wal', '-shm']) {
     if (existsSync(`${DB_FILE}${suffix}`)) {
-      rmSync(`${DB_FILE}${suffix}`, { force: true });
+      rmSync(`${DB_FILE}${suffix}`, REMOVE_OPTIONS);
     }
   }
 });
