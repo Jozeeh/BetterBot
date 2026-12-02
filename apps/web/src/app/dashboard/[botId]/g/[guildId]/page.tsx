@@ -44,6 +44,8 @@ export default async function GuildPage({
     automod: `/dashboard/${botId}/g/${guildId}/automod`,
     moderation: `/dashboard/${botId}/g/${guildId}/moderation`,
     'auto-purge': `/dashboard/${botId}/g/${guildId}/auto-purge`,
+    roles: `/dashboard/${botId}/g/${guildId}/roles`,
+    reactionroles: `/dashboard/${botId}/g/${guildId}/reactionroles`,
   };
 
   return (
