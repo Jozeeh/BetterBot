@@ -107,7 +107,22 @@ export class BotRuntime {
     const components = new ComponentEvents(bot.id);
     this.client.on('interactionCreate', (interaction) => {
       if (interaction.isButton()) {
-        void components.handle(interaction).catch(() => undefined);
+        void components.handle(interaction).catch(async (error: unknown) => {
+          logger.error('Error al procesar un botón', {
+            botId: this.bot.id,
+            customId: interaction.customId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          const notice = {
+            content: 'No se pudo procesar la acción. Inténtalo de nuevo.',
+            ephemeral: true,
+          };
+          await (
+            interaction.replied || interaction.deferred
+              ? interaction.followUp(notice)
+              : interaction.reply(notice)
+          ).catch(() => undefined);
+        });
       }
     });
   }
@@ -283,17 +298,14 @@ export class BotRuntime {
         error: error instanceof Error ? error.message : String(error),
       });
 
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({
-          content: 'Ocurrió un error al ejecutar el comando.',
-          ephemeral: true,
-        });
-      } else {
-        await interaction.reply({
-          content: 'Ocurrió un error al ejecutar el comando.',
-          ephemeral: true,
-        });
-      }
+      const notice = { content: 'Ocurrió un error al ejecutar el comando.', ephemeral: true };
+      // Si la interacción ya caducó, responder también falla: se ignora para no
+      // dejar una promesa rechazada sin capturar.
+      await (
+        interaction.replied || interaction.deferred
+          ? interaction.followUp(notice)
+          : interaction.reply(notice)
+      ).catch(() => undefined);
     }
   }
 
