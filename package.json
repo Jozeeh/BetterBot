@@ -1,0 +1,27 @@
+{
+  "name": "betterbot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma autoalojada de gestión para bots de Discord",
+  "license": "MIT",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\""
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "prettier": "3.6.2",
+    "turbo": "2.11.13",
+    "typescript": "5.9.3"
+  }
+}

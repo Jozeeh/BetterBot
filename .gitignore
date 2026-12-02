@@ -1,0 +1,52 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+
+# Build
+dist/
+build/
+out/
+.next/
+.turbo/
+*.tsbuildinfo
+
+# Base de datos local
+data/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Entorno
+.env
+.env.*
+!.env.example
+
+# Almacenamiento en tiempo de ejecución
+storage/
+uploads/
+logs/
+
+# Prisma generado
+packages/db/generated/
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Cobertura de pruebas
+coverage/
+*.lcov
+
+# Temporales
+*.log
+tmp/
+temp/
