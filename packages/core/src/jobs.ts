@@ -3,7 +3,12 @@
  * solo puede ejecutar el proceso del bot. El worker los ignora para que no los
  * consuma sin poder completarlos.
  */
-export const BOT_ONLY_JOB_KINDS = ['autopurge.channel', 'roles.apply', 'moderation.unban'] as const;
+export const BOT_ONLY_JOB_KINDS = [
+  'autopurge.channel',
+  'roles.apply',
+  'moderation.unban',
+  'bot.image',
+] as const;
 
 export type BotOnlyJobKind = (typeof BOT_ONLY_JOB_KINDS)[number];
 

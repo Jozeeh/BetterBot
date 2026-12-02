@@ -124,6 +124,10 @@ export class BotJobConsumer {
           await this.liftPunishment(payload);
           break;
         }
+        case 'bot.image': {
+          await this.applyImage(payload);
+          break;
+        }
         default:
           throw new Error(`Trabajo no soportado por el bot: ${kind}`);
       }
@@ -172,6 +176,31 @@ export class BotJobConsumer {
       await member.roles.remove(roleId, 'Rol temporal');
     } else {
       await member.roles.add(roleId, 'Rol programado');
+    }
+  }
+
+  /**
+   * Aplica en Discord el avatar o el banner elegido en el panel de
+   * personalización. Discord limita estos cambios, así que un fallo se registra
+   * en el trabajo para que el panel pueda mostrarlo.
+   */
+  private async applyImage(payload: Record<string, unknown>): Promise<void> {
+    const kind = String(payload.kind ?? '');
+    const url = String(payload.url ?? '');
+
+    if ((kind !== 'avatar' && kind !== 'banner') || !/^https?:\/\//i.test(url)) {
+      throw new Error('Datos incompletos para cambiar la imagen del bot');
+    }
+
+    const user = this.client?.user;
+    if (!user) {
+      throw new Error('El bot no está conectado');
+    }
+
+    if (kind === 'avatar') {
+      await user.setAvatar(url);
+    } else {
+      await user.setBanner(url);
     }
   }
 
