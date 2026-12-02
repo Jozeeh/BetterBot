@@ -19,7 +19,14 @@ export default async function EmbedsPage({
     where: { botId, guildId: guild.id },
     orderBy: { createdAt: 'desc' },
     take: 50,
-    select: { id: true, channelId: true, hidden: true, json: true, createdAt: true },
+    select: {
+      id: true,
+      channelId: true,
+      messageId: true,
+      hidden: true,
+      json: true,
+      createdAt: true,
+    },
   });
 
   const saved: SavedEmbed[] = records.map((record) => {
@@ -28,6 +35,7 @@ export default async function EmbedsPage({
       id: record.id,
       channelId: record.channelId,
       hidden: record.hidden,
+      published: !record.messageId.startsWith('draft-'),
       preview: json.title ?? json.description ?? '(sin texto)',
       createdAt: record.createdAt.toISOString(),
     };
@@ -38,7 +46,8 @@ export default async function EmbedsPage({
       <header className="mb-6">
         <h1 className="text-xl font-semibold text-text-primary">Embeds</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Constructor visual y JSON crudo para los mensajes de {guild.name}.
+          Constructor visual y JSON crudo para los mensajes de {guild.name}. Los embeds guardados se
+          publican en su canal en menos de un minuto; los retenidos se conservan como borrador.
         </p>
       </header>
       <EmbedsManager botId={botId} guildDiscordId={guildId} saved={saved} />

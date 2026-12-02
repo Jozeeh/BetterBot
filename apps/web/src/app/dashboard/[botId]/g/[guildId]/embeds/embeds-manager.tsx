@@ -17,6 +17,8 @@ export interface SavedEmbed {
   id: string;
   channelId: string;
   hidden: boolean;
+  /** El bot ya envió el embed a su canal. */
+  published: boolean;
   preview: string;
   createdAt: string;
 }
@@ -111,6 +113,7 @@ export function EmbedsManager({
           id: result.id ?? `local-${Date.now()}`,
           channelId: channelId.trim(),
           hidden: false,
+          published: false,
           preview: draft.title || draft.description || '(sin texto)',
           createdAt: new Date().toISOString(),
         },
@@ -357,7 +360,9 @@ export function EmbedsManager({
         )}
         {savedOk && (
           <div className="mt-4">
-            <Alert variant="success">Embed guardado.</Alert>
+            <Alert variant="success">
+              Embed guardado. El bot lo publicará en el canal en menos de un minuto.
+            </Alert>
           </div>
         )}
 
@@ -392,23 +397,29 @@ export function EmbedsManager({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
-                  <Badge tone={entry.hidden ? 'neutral' : 'success'}>
-                    {entry.hidden ? 'Oculto' : 'Visible'}
+                  <Badge tone={entry.published ? 'success' : 'neutral'}>
+                    {entry.published
+                      ? 'Publicado'
+                      : entry.hidden
+                        ? 'Retenido'
+                        : 'Pendiente de publicar'}
                   </Badge>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await toggleEmbedHidden(botId, guildDiscordId, entry.id, !entry.hidden);
-                      setItems((current) =>
-                        current.map((item) =>
-                          item.id === entry.id ? { ...item, hidden: !item.hidden } : item,
-                        ),
-                      );
-                    }}
-                    className="text-xs text-accent hover:underline"
-                  >
-                    {entry.hidden ? 'Mostrar' : 'Ocultar'}
-                  </button>
+                  {!entry.published && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await toggleEmbedHidden(botId, guildDiscordId, entry.id, !entry.hidden);
+                        setItems((current) =>
+                          current.map((item) =>
+                            item.id === entry.id ? { ...item, hidden: !item.hidden } : item,
+                          ),
+                        );
+                      }}
+                      className="text-xs text-accent hover:underline"
+                    >
+                      {entry.hidden ? 'Publicar' : 'Retener'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={async () => {

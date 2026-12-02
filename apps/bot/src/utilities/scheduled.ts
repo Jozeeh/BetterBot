@@ -1,13 +1,14 @@
 import type { Client } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
 import { logger } from '../logger';
+import { publishDraftEmbeds } from '../content/embed-publish';
 import { publishReactionRoleMessages } from '../roles/publish';
 import { republishStickies } from './sticky';
 
 /**
  * Ejecuta las acciones programadas que requieren acceso a Discord: recordatorios
  * vencidos, sorteos finalizados, mensajes fijados y publicación de los reaction
- * roles creados desde el panel. Se invoca cada minuto.
+ * roles y embeds creados desde el panel. Se invoca cada minuto.
  */
 export class ScheduledEvents {
   private readonly botId: string;
@@ -38,6 +39,7 @@ export class ScheduledEvents {
       ['sorteos', () => this.finishGiveaways(client)],
       ['mensajes fijados', () => republishStickies(client, this.botId)],
       ['reaction roles', () => publishReactionRoleMessages(client, this.botId)],
+      ['embeds', () => publishDraftEmbeds(client, this.botId)],
     ];
 
     // Cada paso es independiente: un fallo no impide ejecutar los demás.
