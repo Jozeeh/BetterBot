@@ -2,6 +2,7 @@ import { prisma } from '@betterbot/db/client';
 import { auditPrune } from './audit-prune';
 import { autopurgeTick } from './autopurge';
 import { timedRoleJob, expirySweep } from './roles';
+import { moderationExpire } from './moderation';
 import type { JobHandler } from '../types';
 
 const handlers = new Map<string, JobHandler>([
@@ -9,6 +10,7 @@ const handlers = new Map<string, JobHandler>([
   [autopurgeTick.kind, autopurgeTick],
   [timedRoleJob.kind, timedRoleJob],
   [expirySweep.kind, expirySweep],
+  [moderationExpire.kind, moderationExpire],
 ]);
 
 export function getHandler(kind: string): JobHandler | undefined {
@@ -23,6 +25,7 @@ const SCHEDULED = [
   { kind: 'audit.prune', payload: { days: 180 }, intervalMs: 24 * 60 * 60 * 1000 },
   { kind: 'autopurge.tick', payload: {}, intervalMs: 60 * 1000 },
   { kind: 'roles.sweep', payload: {}, intervalMs: 30 * 1000 },
+  { kind: 'moderation.expire', payload: {}, intervalMs: 60 * 1000 },
 ];
 
 /**
