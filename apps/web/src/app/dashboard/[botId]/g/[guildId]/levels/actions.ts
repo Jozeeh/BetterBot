@@ -3,6 +3,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { clampInt, intInRange, snowflakeOrNull } from '@/lib/forms';
 
 export interface LevelConfigInput {
   enabled: boolean;
@@ -12,8 +13,6 @@ export interface LevelConfigInput {
   rewards: Array<{ level: number; roleId: string }>;
 }
 
-const ID_PATTERN = /^\d{5,25}$/;
-
 export async function saveLevelConfig(
   botId: string,
   guildDiscordId: string,
@@ -21,9 +20,25 @@ export async function saveLevelConfig(
 ): Promise<{ ok: boolean; error?: string }> {
   const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
 
-  const xpMin = Math.max(1, Math.min(input.xpMin, 1000));
-  const xpMax = Math.max(xpMin, Math.min(input.xpMax, 1000));
-  const channelId = ID_PATTERN.test(input.channelId.trim()) ? input.channelId.trim() : null;
+  const xpMin = clampInt(input.xpMin, 1, 1000, 15);
+  const xpMax = clampInt(input.xpMax, xpMin, 1000, Math.max(xpMin, 25));
+  const channelId = snowflakeOrNull(input.channelId);
+
+  const rewards = new Map<number, string>();
+  for (const reward of input.rewards) {
+    const level = intInRange(reward.level, 1, 1000);
+    const roleId = snowflakeOrNull(reward.roleId);
+    if (level === null || !roleId) {
+      return {
+        ok: false,
+        error: 'Cada recompensa necesita un nivel entre 1 y 1000 y un rol válido',
+      };
+    }
+    if (rewards.has(level)) {
+      return { ok: false, error: `El nivel ${level} tiene más de una recompensa` };
+    }
+    rewards.set(level, roleId);
+  }
 
   const config = { enabled: input.enabled, xpMin, xpMax, channelId };
 
@@ -41,17 +56,9 @@ export async function saveLevelConfig(
 
   await prisma.levelReward.deleteMany({ where: { botId, guildId: guild.id } });
 
-  for (const reward of input.rewards) {
-    if (!ID_PATTERN.test(reward.roleId) || reward.level < 1) {
-      continue;
-    }
+  for (const [level, roleId] of rewards) {
     await prisma.levelReward.create({
-      data: {
-        botId,
-        guildId: guild.id,
-        level: reward.level,
-        roleId: reward.roleId,
-      },
+      data: { botId, guildId: guild.id, level, roleId },
     });
   }
 
@@ -61,7 +68,7 @@ export async function saveLevelConfig(
     guildId: guild.id,
     action: 'levels.update',
     target: guild.discordId,
-    after: { enabled: input.enabled, rewards: input.rewards.length },
+    after: { enabled: input.enabled, rewards: rewards.size },
   });
 
   return { ok: true };

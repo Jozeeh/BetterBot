@@ -3,6 +3,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { clampInt } from '@/lib/forms';
 
 const ID_PATTERN = /^\d{5,25}$/;
 const URL_PATTERN = /^https?:\/\/.+/i;
@@ -31,7 +32,7 @@ export async function saveLevelCard(
 
   const color = HEX_PATTERN.test(input.color.trim()) ? input.color.trim() : '';
   const accent = HEX_PATTERN.test(input.accent.trim()) ? input.accent.trim() : '';
-  const opacity = Math.max(0, Math.min(input.opacity, 100));
+  const opacity = clampInt(input.opacity, 0, 100, 100);
 
   if (input.scope === 'user') {
     if (!input.userId || !ID_PATTERN.test(input.userId.trim())) {
