@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '@betterbot/db/client';
 import { getHandler, rescheduleRecurring } from './jobs/index';
+import { BOT_ONLY_JOB_KINDS, isBotOnlyJob } from '@betterbot/core';
 import { logger } from './logger';
 
 const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
@@ -62,7 +63,12 @@ export class JobRunner {
 
   private async processBatch(): Promise<void> {
     const due = await prisma.job.findMany({
-      where: { runAt: { lte: new Date() }, lockedAt: null, completedAt: null },
+      where: {
+        runAt: { lte: new Date() },
+        lockedAt: null,
+        completedAt: null,
+        kind: { notIn: [...BOT_ONLY_JOB_KINDS] },
+      },
       orderBy: [{ priority: 'desc' }, { runAt: 'asc' }],
       take: 10,
     });
@@ -97,6 +103,15 @@ export class JobRunner {
     const handler = getHandler(kind);
 
     if (!handler) {
+      // Un trabajo exclusivo del bot no debe quedarse bloqueado por el worker.
+      if (isBotOnlyJob(kind)) {
+        await prisma.job.update({
+          where: { id },
+          data: { lockedAt: null, lockedBy: null },
+        });
+        return;
+      }
+
       logger.warn('Trabajo sin manejador registrado', { kind, jobId: id });
       await prisma.job.update({
         where: { id },
