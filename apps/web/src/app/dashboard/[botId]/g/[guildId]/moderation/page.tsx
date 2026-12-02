@@ -92,7 +92,7 @@ export default async function ModerationPage({
         <p className="mt-1 text-sm text-text-secondary">Historial de sanciones de {guild.name}.</p>
       </header>
 
-      <div className="mb-6">
+      <div id="ajustes" className="mb-6 scroll-mt-6">
         <ModerationSettingsForm
           botId={botId}
           guildDiscordId={guildId}
@@ -121,7 +121,7 @@ export default async function ModerationPage({
         </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div id="casos" className="mb-4 flex scroll-mt-6 flex-wrap gap-2">
         <Link
           href={`${base}?action=all`}
           className={[

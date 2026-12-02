@@ -115,7 +115,7 @@ export function AutomodForm({
   }
 
   return (
-    <div className="space-y-4">
+    <div id="reglas" className="scroll-mt-6 space-y-4">
       <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface-raised px-4 py-3">
         <span className="text-sm text-text-secondary">
           {activeCount} de {automodRules.length} reglas activas

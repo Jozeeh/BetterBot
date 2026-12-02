@@ -50,7 +50,10 @@ export function TagAliasesManager({
   }
 
   return (
-    <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+    <section
+      id="aliases"
+      className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+    >
       <h2 className="mb-1 text-sm font-medium text-text-primary">Aliases de tags</h2>
       <p className="mb-4 text-xs text-text-muted">Un alias responde igual que el tag original.</p>
 

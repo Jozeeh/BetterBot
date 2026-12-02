@@ -71,7 +71,10 @@ export function LevelCardManager({
   }
 
   return (
-    <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+    <section
+      id="tarjetas"
+      className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+    >
       <h2 className="mb-1 text-sm font-medium text-text-primary">Tarjetas de nivel</h2>
       <p className="mb-4 text-xs text-text-muted">
         El fondo del servidor se aplica a quien no tenga uno propio.

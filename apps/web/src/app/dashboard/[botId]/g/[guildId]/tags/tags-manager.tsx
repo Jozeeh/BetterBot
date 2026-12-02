@@ -146,7 +146,10 @@ export function TagsManager({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="editor"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-4 text-sm font-medium text-text-primary">Editor de tags</h2>
 
         <div className="grid gap-4">
@@ -295,7 +298,10 @@ export function TagsManager({
         )}
       </section>
 
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="triggers"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-4 text-sm font-medium text-text-primary">Triggers</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input

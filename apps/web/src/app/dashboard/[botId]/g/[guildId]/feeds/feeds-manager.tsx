@@ -81,7 +81,10 @@ export function FeedsManager({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="feeds-rol"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-4 text-sm font-medium text-text-primary">Feeds de rol</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Input
@@ -140,7 +143,10 @@ export function FeedsManager({
         )}
       </section>
 
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="fuentes"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-4 text-sm font-medium text-text-primary">Fuentes automáticas</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label="Tipo" value={type} onChange={(event) => setType(event.target.value)}>

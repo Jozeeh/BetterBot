@@ -51,7 +51,10 @@ export function LevelForm({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="configuracion"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-medium text-text-primary">Sistema de niveles</h2>
           <label className="flex items-center gap-2 text-sm text-text-secondary">
@@ -90,7 +93,10 @@ export function LevelForm({
         </div>
       </section>
 
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="recompensas"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-medium text-text-primary">Recompensas por nivel</h2>
           <button

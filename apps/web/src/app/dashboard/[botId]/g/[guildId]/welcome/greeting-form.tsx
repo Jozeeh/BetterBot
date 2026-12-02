@@ -51,7 +51,10 @@ export function GreetingForm({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="entrada"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-4 text-sm font-medium text-text-primary">Bienvenida</h2>
         <div className="grid gap-4">
           <Input
@@ -88,7 +91,10 @@ export function GreetingForm({
         </div>
       </section>
 
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="despedida"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-4 text-sm font-medium text-text-primary">Despedida y baneo</h2>
         <div className="grid gap-4">
           <Input

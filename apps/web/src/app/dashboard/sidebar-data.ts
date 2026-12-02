@@ -1,11 +1,18 @@
 import { prisma } from '@betterbot/db/client';
 import { getSessionUser } from '@/lib/auth/session';
 
+export interface SidebarGuild {
+  discordId: string;
+  name: string;
+  iconUrl: string | null;
+}
+
 export interface SidebarBot {
   id: string;
   name: string;
   status: string;
-  guilds: Array<{ discordId: string; name: string }>;
+  avatarUrl: string | null;
+  guilds: SidebarGuild[];
 }
 
 /**
@@ -26,9 +33,10 @@ export async function loadSidebarData(): Promise<{ bots: SidebarBot[]; username:
       id: true,
       name: true,
       status: true,
+      avatarUrl: true,
       guilds: {
         where: { active: true },
-        select: { discordId: true, name: true },
+        select: { discordId: true, name: true, iconUrl: true },
         orderBy: { name: 'asc' },
         take: 200,
       },

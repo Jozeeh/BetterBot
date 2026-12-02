@@ -73,7 +73,7 @@ export function AutorolesManager({
   }
 
   return (
-    <div className="space-y-6">
+    <div id="autoroles" className="scroll-mt-6 space-y-6">
       <div className="rounded-lg border border-border-subtle bg-surface-raised p-6">
         <h2 className="mb-4 text-sm font-medium text-text-primary">Añadir rol</h2>
         <div className="grid gap-4 sm:grid-cols-2">

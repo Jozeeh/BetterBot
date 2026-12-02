@@ -73,7 +73,10 @@ export function VoiceBirthdayManager({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="voz"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-1 text-sm font-medium text-text-primary">Enlace de voz</h2>
         <p className="mb-4 text-xs text-text-muted">
           El rol se asigna al entrar en el canal de voz y se retira al salir.
@@ -128,7 +131,10 @@ export function VoiceBirthdayManager({
         )}
       </section>
 
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="cumpleanos"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-1 text-sm font-medium text-text-primary">Cumpleaños</h2>
         <p className="mb-4 text-xs text-text-muted">
           Se anuncia en el canal de bienvenidas el día indicado.

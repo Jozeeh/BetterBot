@@ -52,7 +52,10 @@ export function LogForm({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="canales"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-4 text-sm font-medium text-text-primary">Canales</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
@@ -94,7 +97,10 @@ export function LogForm({
         </div>
       </section>
 
-      <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <section
+        id="eventos"
+        className="scroll-mt-6 rounded-lg border border-border-subtle bg-surface-raised p-6"
+      >
         <h2 className="mb-1 text-sm font-medium text-text-primary">Eventos</h2>
         <p className="mb-4 text-xs text-text-muted">
           {values.events.length} de {Object.keys(LOG_EVENTS).length} eventos activos.
