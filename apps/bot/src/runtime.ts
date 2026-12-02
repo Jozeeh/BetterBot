@@ -17,6 +17,7 @@ import { BirthdayEvents } from './utilities/birthdays';
 import { FeedService } from './feeds/service';
 import { AutofeedPoller } from './feeds/autofeed';
 import { SocialPoller } from './feeds/social';
+import { BotJobConsumer } from './queue/consumer';
 
 export interface BotRecord {
   id: string;
@@ -50,6 +51,7 @@ export class BotRuntime {
   private readonly automod: AutomodDetector;
   private readonly scheduled: ScheduledEvents;
   private readonly birthdays: BirthdayEvents;
+  private readonly jobs: BotJobConsumer;
   private feedTimer?: NodeJS.Timeout;
   private heartbeatTimer?: NodeJS.Timeout;
 
@@ -59,6 +61,7 @@ export class BotRuntime {
     this.automod = new AutomodDetector(bot.id);
     this.scheduled = new ScheduledEvents(bot.id);
     this.birthdays = new BirthdayEvents(bot.id);
+    this.jobs = new BotJobConsumer(bot.id);
     this.client = new Client({
       intents: INTENTS,
       partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.GuildMember],
@@ -137,6 +140,7 @@ export class BotRuntime {
     }
     this.scheduled.stop();
     this.birthdays.stop();
+    this.jobs.stop();
     if (!this.client.isReady() && this.client.readyTimestamp === null) {
       return;
     }
@@ -165,6 +169,7 @@ export class BotRuntime {
     await this.registerCommands();
     this.scheduled.start(this.client);
     this.birthdays.start(this.client);
+    this.jobs.start(this.client);
     this.startFeedPolling();
 
     this.heartbeatTimer = setInterval(() => {

@@ -59,6 +59,7 @@ export async function applyPunishments(context: PunishmentContext): Promise<Puni
           if (member) {
             await createCase({
               botId: context.botId,
+              client: context.message.client,
               guildId: context.guildRecordId,
               action: 'warn',
               targetId: member.id,
@@ -83,6 +84,7 @@ export async function applyPunishments(context: PunishmentContext): Promise<Puni
           await member.timeout(seconds * 1000, reason);
           await createCase({
             botId: context.botId,
+            client: context.message.client,
             guildId: context.guildRecordId,
             action: 'timeout',
             targetId: member.id,
@@ -104,6 +106,7 @@ export async function applyPunishments(context: PunishmentContext): Promise<Puni
           await member.kick(reason);
           await createCase({
             botId: context.botId,
+            client: context.message.client,
             guildId: context.guildRecordId,
             action: 'kick',
             targetId: member.id,
@@ -123,6 +126,7 @@ export async function applyPunishments(context: PunishmentContext): Promise<Puni
           await context.message.guild?.members.ban(member.id, { reason });
           await createCase({
             botId: context.botId,
+            client: context.message.client,
             guildId: context.guildRecordId,
             action: 'ban',
             targetId: member.id,
