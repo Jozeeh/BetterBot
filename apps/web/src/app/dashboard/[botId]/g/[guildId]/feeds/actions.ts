@@ -14,8 +14,8 @@ export async function createFeed(
   const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
 
   const name = input.name.trim().toLowerCase();
-  if (!name) {
-    return { ok: false, error: 'El nombre del feed es obligatorio' };
+  if (!name || name.length > 32) {
+    return { ok: false, error: 'El nombre del feed debe tener entre 1 y 32 caracteres' };
   }
   if (!ID_PATTERN.test(input.roleId.trim()) || !ID_PATTERN.test(input.channelId.trim())) {
     return { ok: false, error: 'El rol y el canal deben ser identificadores válidos' };
@@ -80,8 +80,15 @@ export async function createAutofeed(
   if (!allowed.includes(input.type)) {
     return { ok: false, error: 'Tipo de fuente no válido' };
   }
-  if (!input.source.trim()) {
+  const source = input.source.trim();
+  if (!source || source.length > 300) {
     return { ok: false, error: 'Indica la fuente' };
+  }
+  if (input.type === 'rss' && !/^https?:\/\/\S+$/i.test(source)) {
+    return { ok: false, error: 'La fuente RSS debe ser una dirección http o https' };
+  }
+  if (input.template.length > 1000) {
+    return { ok: false, error: 'La plantilla no puede superar los 1000 caracteres' };
   }
   if (!ID_PATTERN.test(input.channelId.trim())) {
     return { ok: false, error: 'El canal debe ser un identificador válido' };
