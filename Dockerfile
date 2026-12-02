@@ -32,13 +32,15 @@ ENV PORT=3000
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN addgroup --system --gid 1001 nodejs \
-  && adduser --system --uid 1001 nextjs
+  && adduser --system --uid 1001 --ingroup nodejs nextjs
 
 COPY --from=build --chown=nextjs:nodejs /app ./
 
-# Directorios persistentes para la base SQLite, el almacenamiento y las subidas.
+# Directorios persistentes: datos, almacenamiento y el archivo de entorno que
+# escribe el instalador. El proceso corre sin privilegios, así que la raíz de la
+# aplicación debe pertenecerle: el contenido ya viene con ese propietario.
 RUN mkdir -p /app/data /app/storage \
-  && chown -R nextjs:nodejs /app/data /app/storage
+  && chown nextjs:nodejs /app /app/data /app/storage
 
 USER nextjs
 EXPOSE 3000
