@@ -104,18 +104,24 @@ Las migraciones se generan con Prisma y se aplican automáticamente durante la i
 pnpm dev          # Ejecuta todas las aplicaciones en modo desarrollo
 pnpm build        # Compila el proyecto
 pnpm typecheck    # Verifica los tipos
-pnpm test         # Ejecuta las pruebas
+pnpm test         # Ejecuta las pruebas unitarias
+pnpm test:e2e     # Prueba el flujo de instalación completo
 pnpm lint         # Analiza el código
 ```
 
 Comandos de base de datos:
 
 ```bash
-pnpm db:generate  # Genera el cliente de Prisma
+pnpm db:generate  # Genera los clientes de Prisma para los tres motores
 pnpm db:migrate   # Crea una migración
 pnpm db:push      # Sincroniza el esquema sin migración
 pnpm db:studio    # Abre Prisma Studio
 ```
+
+Prisma necesita conocer el motor antes de compilar, pero la instancia debe poder
+elegirlo durante la instalación. Por eso el paquete de base de datos genera un
+cliente por cada motor soportado (`postgresql`, `mysql`, `sqlite`) y la aplicación
+selecciona el adecuado en tiempo de ejecución según `DATABASE_PROVIDER`.
 
 ## Estructura del proyecto
 
