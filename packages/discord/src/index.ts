@@ -57,3 +57,7 @@ export type {
   SuggestionVotePlan,
   SuggestionScore,
 } from './community/suggestions';
+export { planRankChange, effectiveRank, validateRank } from './roles/ranks';
+export type { RankEntry, RankAssignment } from './roles/ranks';
+export { planBulkRole, chunkMembers } from './roles/bulk';
+export type { BulkRoleTarget, BulkMember, BulkRolePlan } from './roles/bulk';
