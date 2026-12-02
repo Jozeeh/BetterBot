@@ -188,6 +188,7 @@ describe('lista de canales', () => {
       name: 'anuncios',
       type: 5,
       category: 'Info',
+      categoryId: '400000000000000011',
     });
     expect(list[0]?.category).toBeNull();
   });

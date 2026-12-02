@@ -162,6 +162,7 @@ export interface SendableChannel {
   type: number;
   /** Nombre de la categoría en la que está el canal, si tiene. */
   category: string | null;
+  categoryId: string | null;
 }
 
 /**
@@ -199,12 +200,16 @@ export function listSendableChannels(
       }
       return byPosition(a, b);
     })
-    .map((channel) => ({
-      id: channel.id,
-      name: channel.name ?? channel.id,
-      type: channel.type,
-      category: (channel.parent_id && categories.get(channel.parent_id)?.name) || null,
-    }));
+    .map((channel) => {
+      const parent = channel.parent_id ? categories.get(channel.parent_id) : undefined;
+      return {
+        id: channel.id,
+        name: channel.name ?? channel.id,
+        type: channel.type,
+        category: parent ? (parent.name ?? parent.id) : null,
+        categoryId: parent?.id ?? null,
+      };
+    });
 }
 
 function compareSnowflakes(a: string, b: string): number {
