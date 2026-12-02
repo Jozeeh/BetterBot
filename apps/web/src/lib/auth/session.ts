@@ -60,6 +60,15 @@ export async function destroySession(): Promise<void> {
   store.delete(SESSION_COOKIE);
 }
 
+/** Revoca todas las sesiones activas de un usuario. Devuelve cuántas se cerraron. */
+export async function revokeUserSessions(userId: string): Promise<number> {
+  const result = await prisma.session.updateMany({
+    where: { userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  return result.count;
+}
+
 export async function getSessionUser(): Promise<SessionUser | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
@@ -85,15 +94,54 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   };
 }
 
+/** Hash con formato válido que nunca coincide; iguala el coste de un usuario inexistente. */
+const DUMMY_HASH = 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAA';
+
+/**
+ * Busca un usuario por correo o por nombre de usuario. Si el valor contiene `@`
+ * se trata como correo; si no, como usuario. Los correos y los usuarios nuevos
+ * se guardan en minúsculas, así que la búsqueda directa usa el índice único.
+ * Las cuentas antiguas pueden conservar mayúsculas en el usuario: para ellas se
+ * hace una comparación sin distinguir mayúsculas, y solo se acepta si identifica
+ * a una única cuenta.
+ */
+export async function findUserByLogin(login: string) {
+  const value = login.trim();
+  if (!value || value.length > 254) {
+    return null;
+  }
+
+  const normalized = value.toLowerCase();
+  if (value.includes('@')) {
+    return prisma.user.findUnique({ where: { email: normalized } });
+  }
+
+  const direct = await prisma.user.findUnique({ where: { username: normalized } });
+  if (direct) {
+    return direct;
+  }
+
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT id FROM users WHERE LOWER(username) = ${normalized}`;
+  if (rows.length !== 1 || !rows[0]) {
+    return null;
+  }
+  return prisma.user.findUnique({ where: { id: rows[0].id } });
+}
+
+/**
+ * Comprueba las credenciales. `login` admite el correo o el nombre de usuario.
+ * El resultado nunca distingue entre usuario inexistente y contraseña errónea.
+ */
 export async function authenticate(
-  email: string,
+  login: string,
   password: string,
 ): Promise<{ ok: true; user: SessionUser } | { ok: false; reason: 'invalid' | 'disabled' }> {
-  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  const user = await findUserByLogin(login);
 
   if (!user) {
     // Se ejecuta igualmente una verificación para no filtrar la existencia del usuario.
-    await verifyPassword(password, 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAA');
+    await verifyPassword(password, DUMMY_HASH);
     return { ok: false, reason: 'invalid' };
   }
 

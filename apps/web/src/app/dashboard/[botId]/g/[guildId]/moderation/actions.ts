@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { clampInt } from '@/lib/forms';
 
@@ -18,7 +18,7 @@ export async function saveModerationSettings(
   guildDiscordId: string,
   input: ModerationSettingsInput,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const reportChannelId = ID_PATTERN.test(input.reportChannelId.trim())
     ? input.reportChannelId.trim()

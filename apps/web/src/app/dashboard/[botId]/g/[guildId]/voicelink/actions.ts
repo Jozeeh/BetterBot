@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { intInRange } from '@/lib/forms';
 
@@ -12,7 +12,7 @@ export async function addVoiceLink(
   guildDiscordId: string,
   input: { channelId: string; roleId: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!ID_PATTERN.test(input.channelId.trim()) || !ID_PATTERN.test(input.roleId.trim())) {
     return { ok: false, error: 'El canal y el rol deben ser identificadores válidos' };
@@ -46,7 +46,7 @@ export async function removeVoiceLink(
   guildDiscordId: string,
   channelId: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.voiceLink.deleteMany({ where: { botId, guildId: guild.id, channelId } });
 
@@ -66,7 +66,7 @@ export async function setBirthday(
   guildDiscordId: string,
   input: { userId: string; day: number; month: number; year?: number },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!ID_PATTERN.test(input.userId.trim())) {
     return { ok: false, error: 'El identificador del miembro no es válido' };
@@ -125,7 +125,7 @@ export async function removeBirthday(
   guildDiscordId: string,
   userId: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.birthday.deleteMany({ where: { botId, guildId: guild.id, userId } });
 

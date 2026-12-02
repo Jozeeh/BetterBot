@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { clampInt } from '@/lib/forms';
 
@@ -13,7 +13,7 @@ export async function createSticky(
   guildDiscordId: string,
   input: { channelId: string; content: string; durationS: number },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!ID_PATTERN.test(input.channelId.trim())) {
     return { ok: false, error: 'El identificador del canal no es válido' };
@@ -56,7 +56,7 @@ export async function deleteSticky(
   guildDiscordId: string,
   channelId: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.stickyMessage.deleteMany({ where: { botId, guildId: guild.id, channelId } });
 
@@ -76,7 +76,7 @@ export async function createHighlight(
   guildDiscordId: string,
   input: { userId: string; word: string; mode: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const word = input.word.trim().toLowerCase();
   if (word.length < 2 || word.length > 64) {
@@ -124,7 +124,7 @@ export async function deleteHighlight(
   guildDiscordId: string,
   id: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.highlight.deleteMany({ where: { id, botId, guildId: guild.id } });
 

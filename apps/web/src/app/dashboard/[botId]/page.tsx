@@ -1,19 +1,17 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { Badge, StatusDot } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
-import { getSessionUser } from '@/lib/auth/session';
+import { requireBotAccess } from '@/lib/auth/bot-access';
+import { BOT_ROLE_LABELS } from '@/lib/auth/roles';
 import { buildInviteUrl, calculatePermissions } from '@betterbot/discord';
 
 export default async function BotPage({ params }: { params: Promise<{ botId: string }> }) {
   const { botId } = await params;
-  const user = await getSessionUser();
-  if (!user) {
-    redirect('/login');
-  }
+  const access = await requireBotAccess(botId);
 
-  const bot = await prisma.bot.findFirst({
-    where: user.isInstanceAdmin ? { id: botId } : { id: botId, ownerId: user.id },
+  const bot = await prisma.bot.findUnique({
+    where: { id: botId },
     include: {
       guilds: { orderBy: { name: 'asc' }, take: 100 },
       _count: { select: { guilds: true, tags: true, triggers: true, modCases: true } },
@@ -50,6 +48,9 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
             <Badge>{bot._count.guilds} servidores</Badge>
             <Badge>{bot._count.tags} tags</Badge>
             <Badge>{bot._count.modCases} casos</Badge>
+            <Badge tone={access.canWrite ? 'neutral' : 'warning'}>
+              {BOT_ROLE_LABELS[access.role]}
+            </Badge>
           </div>
         </div>
         <div className="flex shrink-0 gap-2">

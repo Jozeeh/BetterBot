@@ -50,7 +50,10 @@ export default async function AccountPage({
     const email = String(formData.get('email') ?? '')
       .trim()
       .toLowerCase();
-    const username = String(formData.get('username') ?? '').trim();
+    // El inicio de sesión por usuario no distingue mayúsculas; se guarda en minúsculas.
+    const username = String(formData.get('username') ?? '')
+      .trim()
+      .toLowerCase();
     const password = String(formData.get('password') ?? '');
     const confirm = String(formData.get('passwordConfirm') ?? '');
 

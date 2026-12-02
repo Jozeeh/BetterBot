@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, ChevronRight, LogOut, Menu, Server, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, LogOut, Menu, Server, Users, X } from 'lucide-react';
 import { botModules, guildModules, type ModuleDefinition } from './modules';
 
 export interface SidebarGuild {
@@ -68,7 +68,9 @@ export function DashboardSidebar({
   const botMatch = pathname.match(/^\/dashboard\/([^/]+)/);
   const guildMatch = pathname.match(/^\/dashboard\/[^/]+\/g\/([^/]+)/);
 
-  const activeBotId = botMatch?.[1] && botMatch[1] !== 'bots' ? botMatch[1] : null;
+  // `bots` y `users` son rutas propias del panel, no identificadores de bot.
+  const activeBotId =
+    botMatch?.[1] && botMatch[1] !== 'bots' && botMatch[1] !== 'users' ? botMatch[1] : null;
   const activeBot = bots.find((bot) => bot.id === activeBotId) ?? null;
   const guilds = activeBot?.guilds ?? [];
   const activeGuildId = guildMatch?.[1] ?? null;
@@ -382,6 +384,21 @@ export function DashboardSidebar({
         </nav>
 
         <div className="border-t border-border-subtle px-3 py-3">
+          {user.isInstanceAdmin && (
+            <Link
+              href="/dashboard/users"
+              onClick={closeAll}
+              className={[
+                'mb-2 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors',
+                pathname.startsWith('/dashboard/users')
+                  ? 'bg-accent-soft text-text-primary'
+                  : 'text-text-secondary hover:bg-surface-overlay hover:text-text-primary',
+              ].join(' ')}
+            >
+              <Users size={15} className="shrink-0" />
+              <span className="truncate">Usuarios</span>
+            </Link>
+          )}
           <div className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate text-xs text-text-secondary">{user.username}</span>
             <form action="/api/logout" method="post">

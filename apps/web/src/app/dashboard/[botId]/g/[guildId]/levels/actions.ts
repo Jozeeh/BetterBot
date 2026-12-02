@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { invalidateModuleCache } from '@betterbot/db/modules';
 import { clampInt, intInRange, snowflakeOrNull } from '@/lib/forms';
@@ -19,7 +19,7 @@ export async function saveLevelConfig(
   guildDiscordId: string,
   input: LevelConfigInput,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const xpMin = clampInt(input.xpMin, 1, 1000, 15);
   const xpMax = clampInt(input.xpMax, xpMin, 1000, Math.max(xpMin, 25));

@@ -1,5 +1,6 @@
 import { prisma } from '@betterbot/db/client';
 import { getSessionUser } from '@/lib/auth/session';
+import { accessibleBotsWhere } from '@/lib/auth/bot-access';
 
 export interface SidebarGuild {
   discordId: string;
@@ -28,7 +29,7 @@ export async function loadSidebarData(): Promise<{ bots: SidebarBot[]; username:
   }
 
   const bots = await prisma.bot.findMany({
-    where: user.isInstanceAdmin ? {} : { ownerId: user.id },
+    where: accessibleBotsWhere(user),
     select: {
       id: true,
       name: true,

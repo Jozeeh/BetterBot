@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { generatePublicId } from '@betterbot/core';
 
@@ -24,7 +24,7 @@ export async function shareTag(
   guildDiscordId: string,
   tagName: string,
 ): Promise<{ ok: boolean; error?: string; publicId?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const tag = await prisma.tag.findFirst({
     where: { botId, guildId: guild.id, name: tagName.toLowerCase() },
@@ -62,7 +62,7 @@ export async function unshareTag(
   guildDiscordId: string,
   tagName: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const tag = await prisma.tag.findFirst({
     where: { botId, guildId: guild.id, name: tagName.toLowerCase() },

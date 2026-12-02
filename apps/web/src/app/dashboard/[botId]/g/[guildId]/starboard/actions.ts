@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { clampInt } from '@/lib/forms';
 
@@ -22,7 +22,7 @@ export async function saveStarboard(
   guildDiscordId: string,
   input: StarboardInput,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const channelId = ID_PATTERN.test(input.channelId.trim()) ? input.channelId.trim() : null;
   if (!channelId) {

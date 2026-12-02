@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@betterbot/db/client';
 import { invalidateModuleCache, isAlwaysEnabled, isGuildModuleKey } from '@betterbot/db/modules';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 
 /**
@@ -17,7 +17,7 @@ export async function setModuleEnabled(
   module: string,
   enabled: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!isGuildModuleKey(module)) {
     return { ok: false, error: 'El módulo no existe' };

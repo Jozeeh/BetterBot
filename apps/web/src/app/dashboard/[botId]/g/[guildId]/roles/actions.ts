@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 
 const ID_PATTERN = /^\d{5,25}$/;
@@ -12,7 +12,7 @@ export async function addAutorole(
   guildDiscordId: string,
   roleId: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!ID_PATTERN.test(roleId)) {
     return { ok: false, error: 'El identificador del rol no es válido' };
@@ -40,7 +40,7 @@ export async function removeAutorole(
   guildDiscordId: string,
   roleId: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.autorole.deleteMany({ where: { botId, guildId: guild.id, roleId } });
 
@@ -61,7 +61,7 @@ export async function addTimedRole(
   roleId: string,
   delaySeconds: number,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!ID_PATTERN.test(roleId)) {
     return { ok: false, error: 'El identificador del rol no es válido' };
@@ -96,7 +96,7 @@ export async function removeTimedRole(
   guildDiscordId: string,
   roleId: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.timedRole.deleteMany({ where: { botId, guildId: guild.id, roleId } });
 

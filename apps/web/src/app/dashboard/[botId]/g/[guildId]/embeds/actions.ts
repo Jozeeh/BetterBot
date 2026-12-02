@@ -16,7 +16,7 @@ import {
   type EmbedDraft,
   type SendableChannel,
 } from '@betterbot/discord';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildAccess, requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import {
   assertChannelInGuild,
@@ -94,7 +94,7 @@ export async function saveEmbedTemplate(
   guildDiscordId: string,
   input: SaveTemplateInput,
 ): Promise<SaveTemplateResult> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const prepared = prepareEmbed(input.raw);
   if (!prepared.ok) {
@@ -143,7 +143,7 @@ export async function deleteEmbed(
   guildDiscordId: string,
   id: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.embedMessage.deleteMany({ where: { id, botId, guildId: guild.id } });
 
@@ -204,7 +204,7 @@ export async function sendEmbedTemplate(
   guildDiscordId: string,
   input: { templateId: string; channelId: string },
 ): Promise<SendEmbedResult> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!(await isModuleEnabled(botId, guildDiscordId, 'embeds'))) {
     return { ok: false, error: MODULE_DISABLED };
@@ -343,7 +343,7 @@ export async function updateEmbedMessage(
   guildDiscordId: string,
   input: { channelId: string; messageId: string; raw: string },
 ): Promise<SendEmbedResult> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!(await isModuleEnabled(botId, guildDiscordId, 'embeds'))) {
     return { ok: false, error: MODULE_DISABLED };

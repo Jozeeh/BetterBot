@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { LOG_EVENTS } from '@/app/dashboard/[botId]/g/[guildId]/logging/events-meta';
 
@@ -27,7 +27,7 @@ export async function saveLogConfig(
   guildDiscordId: string,
   input: LogConfigInput,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   let mask = 0;
   for (const key of input.events) {

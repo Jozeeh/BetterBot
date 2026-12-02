@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { clampInt } from '@/lib/forms';
 
@@ -23,7 +23,7 @@ export async function saveLevelCard(
   guildDiscordId: string,
   input: LevelCardInput,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const background = input.background.trim();
   if (background && !URL_PATTERN.test(background)) {
@@ -78,7 +78,7 @@ export async function deleteLevelCard(
   guildDiscordId: string,
   input: { scope: 'server' | 'user'; userId?: string },
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.levelCard.deleteMany({
     where: {

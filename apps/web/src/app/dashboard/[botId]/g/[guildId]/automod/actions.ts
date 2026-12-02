@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { serializePunishments } from '@betterbot/discord';
 import { sanitizeAutomodRules } from '@/lib/forms';
@@ -12,7 +12,7 @@ export async function saveAutomod(
   guildDiscordId: string,
   raw: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   let decoded: unknown;
   try {

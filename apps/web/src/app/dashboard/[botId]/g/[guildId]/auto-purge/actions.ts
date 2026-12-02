@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { clampInt, snowflakeOrNull } from '@/lib/forms';
 
@@ -20,7 +20,7 @@ export async function saveAutopurge(
   guildDiscordId: string,
   input: AutopurgeInput,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const channelId = snowflakeOrNull(input.channelId);
   if (!channelId) {
@@ -69,7 +69,7 @@ export async function removeAutopurge(
   channelId: string,
   messageType: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.autopurgeChannel.deleteMany({
     where: { botId, guildId: guild.id, channelId, messageType },

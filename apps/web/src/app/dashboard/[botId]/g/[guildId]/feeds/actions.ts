@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 
 const ID_PATTERN = /^\d{5,25}$/;
@@ -11,7 +11,7 @@ export async function createFeed(
   guildDiscordId: string,
   input: { name: string; roleId: string; channelId: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const name = input.name.trim().toLowerCase();
   if (!name || name.length > 32) {
@@ -54,7 +54,7 @@ export async function deleteFeed(
   guildDiscordId: string,
   name: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.feed.deleteMany({ where: { botId, guildId: guild.id, name } });
 
@@ -74,7 +74,7 @@ export async function createAutofeed(
   guildDiscordId: string,
   input: { type: string; source: string; channelId: string; template: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const allowed = ['rss', 'reddit', 'youtube', 'twitch'];
   if (!allowed.includes(input.type)) {
@@ -130,7 +130,7 @@ export async function deleteAutofeed(
   guildDiscordId: string,
   id: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.autofeed.deleteMany({ where: { id, botId, guildId: guild.id } });
 

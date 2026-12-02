@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { isReactionRoleType } from '@betterbot/discord';
 import { intInRange } from '@/lib/forms';
@@ -28,7 +28,7 @@ export async function createReactionMessage(
     pairs: ReactionPairInput[];
   },
 ): Promise<{ ok: boolean; error?: string; pages?: number; id?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   if (!ID_PATTERN.test(input.channelId)) {
     return { ok: false, error: 'El identificador del canal no es válido' };
@@ -107,7 +107,7 @@ export async function deleteReactionMessage(
   guildDiscordId: string,
   id: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.reactionRoleMessage.deleteMany({ where: { id, botId, guildId: guild.id } });
 

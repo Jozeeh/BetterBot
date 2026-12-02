@@ -1,14 +1,14 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireBotAccess } from '@/lib/auth/bot-access';
+import { requireBotWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 
 export async function updateBotProfile(
   botId: string,
   input: { name: string; description: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user } = await requireBotAccess(botId);
+  const { user } = await requireBotWrite(botId);
 
   const name = input.name.trim();
   if (name.length < 2 || name.length > 32) {
@@ -40,7 +40,7 @@ export async function requestBotImage(
   kind: 'avatar' | 'banner',
   url: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user } = await requireBotAccess(botId);
+  const { user } = await requireBotWrite(botId);
 
   const trimmed = url.trim();
   if (!/^https?:\/\/.+/.test(trimmed)) {

@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 
 const NAME_PATTERN = /^[a-z0-9_-]{1,32}$/;
@@ -11,7 +11,7 @@ export async function addTagAlias(
   guildDiscordId: string,
   input: { tagName: string; alias: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const alias = input.alias.trim().toLowerCase();
   if (!NAME_PATTERN.test(alias)) {
@@ -60,7 +60,7 @@ export async function removeTagAlias(
   guildDiscordId: string,
   aliasId: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const alias = await prisma.tagAlias.findFirst({
     where: { id: aliasId, tag: { guildId: guild.id } },

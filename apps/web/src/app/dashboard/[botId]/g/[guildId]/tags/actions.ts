@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { DiscordLimits } from '@betterbot/discord';
 import { parse } from '@betterbot/tagscript';
@@ -22,7 +22,7 @@ export async function saveTag(
   guildDiscordId: string,
   input: TagInput,
 ): Promise<{ ok: boolean; error?: string; issues?: string[] }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const name = normalizeName(input.name);
   if (!/^[a-z0-9_-]{1,32}$/.test(name)) {
@@ -84,7 +84,7 @@ export async function deleteTag(
   guildDiscordId: string,
   name: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.tag.deleteMany({ where: { botId, guildId: guild.id, name } });
 
@@ -104,7 +104,7 @@ export async function saveTrigger(
   guildDiscordId: string,
   input: { pattern: string; type: string; response: string; channelId: string },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const pattern = input.pattern.trim();
   if (pattern.length < 2) {
@@ -168,7 +168,7 @@ export async function deleteTrigger(
   guildDiscordId: string,
   id: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.trigger.deleteMany({ where: { id, botId, guildId: guild.id } });
 

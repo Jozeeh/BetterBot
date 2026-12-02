@@ -142,6 +142,7 @@ const dictionary = {
     login: 'Iniciar sesión',
     logout: 'Cerrar sesión',
     email: 'Correo electrónico',
+    emailOrUsername: 'Correo o usuario',
     password: 'Contraseña',
     submit: 'Entrar',
     invalidCredentials: 'Credenciales incorrectas',

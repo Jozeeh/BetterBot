@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildAccess, requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { invalidateModuleCache } from '@betterbot/db/modules';
 import { SetupForm } from './setup-form';
@@ -29,7 +29,7 @@ export default async function SetupPage({
 
   async function saveSetup(formData: FormData) {
     'use server';
-    const { user } = await requireGuildAccess(botId, guildId);
+    const { user } = await requireGuildWrite(botId, guildId);
 
     const welcomeChannel = normalizeChannel(formData.get('welcomeChannel'));
     const farewellChannel = normalizeChannel(formData.get('farewellChannel'));

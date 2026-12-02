@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 import { validateRank } from '@betterbot/discord';
 
@@ -10,7 +10,7 @@ export async function saveRank(
   guildDiscordId: string,
   input: { id?: string; name: string; roleId: string; position: number },
 ): Promise<{ ok: boolean; error?: string; issues?: string[] }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const existing = await prisma.rank.findMany({
     where: { botId, guildId: guild.id },
@@ -67,7 +67,7 @@ export async function deleteRank(
   guildDiscordId: string,
   id: string,
 ): Promise<{ ok: boolean }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   await prisma.rank.deleteMany({ where: { id, botId, guildId: guild.id } });
 

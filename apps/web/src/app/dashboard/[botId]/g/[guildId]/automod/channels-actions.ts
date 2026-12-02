@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
-import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { requireGuildWrite } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 
 const ID_PATTERN = /^\d{5,25}$/;
@@ -26,7 +26,7 @@ export async function saveAutomodChannels(
   guildDiscordId: string,
   input: AutomodChannelsInput,
 ): Promise<{ ok: boolean; error?: string }> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+  const { user, guild } = await requireGuildWrite(botId, guildDiscordId);
 
   const honeypots = parseChannels(input.honeypotChannels);
   const mediaOnly = parseChannels(input.mediaOnlyChannels);

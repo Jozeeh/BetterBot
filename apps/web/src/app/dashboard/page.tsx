@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Badge, StatusDot } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
 import { getSessionUser } from '@/lib/auth/session';
+import { accessibleBotsWhere } from '@/lib/auth/bot-access';
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
@@ -10,7 +11,7 @@ export default async function DashboardPage() {
   }
 
   const bots = await prisma.bot.findMany({
-    where: user.isInstanceAdmin ? {} : { ownerId: user.id },
+    where: accessibleBotsWhere(user),
     orderBy: { createdAt: 'asc' },
     include: {
       _count: { select: { guilds: true } },

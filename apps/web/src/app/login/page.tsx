@@ -67,7 +67,15 @@ export default async function LoginPage({
         )}
 
         <form action={login} className="space-y-4">
-          <Input name="email" type="email" label={t.email} required autoComplete="email" />
+          <Input
+            name="email"
+            type="text"
+            label={t.emailOrUsername}
+            required
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
           <Input
             name="password"
             type="password"

@@ -51,6 +51,25 @@ La sección **Embeds** del panel combina un constructor visual con una pestaña 
 - Para **editar un mensaje ya enviado**, pega su ID o su enlace y pulsa **Cargar**. El panel descarga el mensaje, comprueba que lo envió el propio bot y carga su embed en el editor. **Actualizar mensaje** modifica ese mismo mensaje; también puedes guardarlo como plantilla nueva.
 - Cada envío y cada edición quedan en la auditoría (`embed.send`, `embed.update`). Con el módulo desactivado se pueden preparar plantillas, pero no enviarlas ni editar mensajes.
 
+## Usuarios y permisos
+
+El administrador de la instancia gestiona las cuentas desde **Usuarios** (`/dashboard/users`), una página que solo él puede ver; para el resto responde 404.
+
+- **Alta y edición**: correo, nombre de usuario, nombre visible, contraseña (con la misma política que el instalador) y rol de administrador de la instancia. El correo y el usuario se guardan en minúsculas.
+- **Deshabilitar**: la cuenta deja de poder iniciar sesión y se cierran todas sus sesiones abiertas.
+- **Eliminar**: pide confirmación. No se puede eliminar la propia cuenta, al último administrador activo ni a un usuario que sea propietario de bots.
+- **Asignar bots**: cada usuario puede recibir acceso a bots concretos con uno de estos roles:
+
+| Rol           | Qué puede hacer                                                                 |
+| ------------- | ------------------------------------------------------------------------------- |
+| Propietario   | Control total. Lo tienen el dueño del bot y los administradores de la instancia |
+| Administrador | Gestiona el bot por completo: configuración, servidores, módulos y envíos       |
+| Solo lectura  | Ve el panel y los datos, pero el servidor rechaza cualquier cambio              |
+
+Un usuario sin acceso a un bot no lo ve en la lista y recibe 404 si abre su dirección. Todas las operaciones quedan en la auditoría (`user.create`, `user.update`, `user.disable`, `user.enable`, `user.delete`, `user.bot.grant`, `user.bot.revoke`).
+
+Para iniciar sesión se puede usar el correo o el nombre de usuario indistintamente, sin distinguir mayúsculas.
+
 ## Comandos
 
 El bot registra 39 comandos de barra:
