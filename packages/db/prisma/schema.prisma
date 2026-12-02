@@ -1024,9 +1024,25 @@ model Poll {
 
   bot     Bot          @relation(fields: [botId], references: [id], onDelete: Cascade)
   options PollOption[]
+  votes   PollVote[]
 
   @@index([botId, guildId])
   @@map("polls")
+}
+
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, optionId, userId])
+  @@index([pollId, userId])
+  @@map("poll_votes")
 }
 
 model PollOption {
@@ -1037,6 +1053,7 @@ model PollOption {
   votes    Int    @default(0)
 
   poll Poll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  userVotes PollVote[]
 
   @@index([pollId])
   @@map("poll_options")
