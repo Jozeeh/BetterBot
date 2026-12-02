@@ -145,26 +145,49 @@ export async function runCommunityCommand(
 
     const count = await prisma.suggestion.count({ where: { botId, guildId: guild.id } });
 
-    const message = await channel.send({
-      embeds: [
-        new EmbedBuilder()
-          .setAuthor({ name: `Sugerencia #${count + 1}` })
-          .setDescription(content.slice(0, 4000))
-          .setColor(0x5865f2)
-          .setFooter({ text: `Enviada por ${interaction.user.username}` }),
-      ],
-    });
-
-    await prisma.suggestion.create({
+    const suggestion = await prisma.suggestion.create({
       data: {
         botId,
         guildId: guild.id,
         number: count + 1,
         authorId: interaction.user.id,
         content,
-        channelId: message.channelId,
-        messageId: message.id,
+        channelId: channel.id,
       },
+    });
+
+    const message = await channel.send({
+      embeds: [
+        new EmbedBuilder()
+          .setAuthor({ name: `Sugerencia #${suggestion.number}` })
+          .setDescription(content.slice(0, 4000))
+          .setColor(0x5865f2)
+          .addFields(
+            { name: 'A favor', value: '0', inline: true },
+            { name: 'En contra', value: '0', inline: true },
+            { name: 'Balance', value: '0', inline: true },
+          )
+          .setFooter({ text: `Enviada por ${interaction.user.username}` }),
+      ],
+      components: [
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder()
+            .setCustomId(`suggestion:${suggestion.id}:1`)
+            .setLabel('A favor')
+            .setEmoji('👍')
+            .setStyle(ButtonStyle.Success),
+          new ButtonBuilder()
+            .setCustomId(`suggestion:${suggestion.id}:-1`)
+            .setLabel('En contra')
+            .setEmoji('👎')
+            .setStyle(ButtonStyle.Danger),
+        ),
+      ],
+    });
+
+    await prisma.suggestion.update({
+      where: { id: suggestion.id },
+      data: { messageId: message.id },
     });
 
     await reply(interaction, 'Sugerencia enviada.');
@@ -201,15 +224,23 @@ export async function runCommunityCommand(
       include: { options: true },
     });
 
-    const row = new ActionRowBuilder<ButtonBuilder>();
+    const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+    let current = new ActionRowBuilder<ButtonBuilder>();
 
-    for (const option of poll.options.slice(0, 5)) {
-      row.addComponents(
+    for (const option of poll.options.slice(0, 10)) {
+      if (current.components.length === 5) {
+        rows.push(current);
+        current = new ActionRowBuilder<ButtonBuilder>();
+      }
+      current.addComponents(
         new ButtonBuilder()
           .setCustomId(`poll:${poll.id}:${option.id}`)
-          .setLabel(`${option.position + 1}`)
+          .setLabel(`${option.position + 1}. ${option.label}`.slice(0, 80))
           .setStyle(ButtonStyle.Secondary),
       );
+    }
+    if (current.components.length > 0) {
+      rows.push(current);
     }
 
     const message = await interaction.reply({
@@ -217,9 +248,12 @@ export async function runCommunityCommand(
         new EmbedBuilder()
           .setTitle(question.slice(0, 256))
           .setDescription(description)
-          .setColor(0xfaa61a),
+          .setColor(0xfaa61a)
+          .setFooter({
+            text: poll.multi ? 'Puedes votar varias opciones' : 'Un voto por persona',
+          }),
       ],
-      components: [row],
+      components: rows,
       fetchReply: true,
     });
 
