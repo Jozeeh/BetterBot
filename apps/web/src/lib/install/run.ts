@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { prisma, PrismaClient } from '@betterbot/db/client';
+import { prisma } from '@betterbot/db/client';
 import { resolveFromRoot } from '../paths';
 import { lockInstall, readInstallState, type InstallState } from './state';
 import { hashPassword } from '../auth/password';
@@ -38,14 +38,12 @@ function buildEnvFile(state: InstallState, appKey: string): string {
   return `${lines.join('\n')}\n`;
 }
 
-async function applySchema(databaseUrl: string): Promise<void> {
-  const client = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
-  try {
-    // Prisma no expone una API de migración en tiempo de ejecución, por lo que
-    // se valida la conexión y se crean las tablas mediante el comando externo.
-    await client.$connect();
-  } finally {
-    await client.$disconnect();
+async function applySchema(databaseUrl: string, provider: 'postgresql' | 'mysql' | 'sqlite'): Promise<void> {
+  const { provisionDatabase } = await import('./provision');
+  const result = await provisionDatabase({ provider, url: databaseUrl });
+
+  if (result.code !== 0) {
+    throw new Error(`No se pudo crear el esquema: ${result.stderr || result.stdout}`);
   }
 }
 
@@ -67,7 +65,7 @@ export async function runInstallation(): Promise<InstallResult> {
   const envContent = buildEnvFile(state, appKey);
   await writeFile(resolveFromRoot('.env'), envContent, 'utf8');
 
-  await applySchema(state.database.url);
+  await applySchema(state.database.url, state.database.provider);
 
   const user = await prisma.user.create({
     data: {
