@@ -41,6 +41,7 @@ export default async function GuildPage({
     { key: 'utilities', label: 'Utilidades' },
     { key: 'voicelink', label: 'Voz y cumpleaños' },
     { key: 'polls', label: 'Encuestas' },
+    { key: 'ranks', label: 'Rangos' },
   ];
 
   const moduleLinks: Record<string, string> = {
@@ -59,6 +60,7 @@ export default async function GuildPage({
     tags: `/dashboard/${botId}/g/${guildId}/tags`,
     voicelink: `/dashboard/${botId}/g/${guildId}/voicelink`,
     polls: `/dashboard/${botId}/g/${guildId}/polls`,
+    ranks: `/dashboard/${botId}/g/${guildId}/ranks`,
   };
 
   return (
