@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { isDraftMessageId } from '../src/content/embed-publish';
 import { reactionRoleDescription } from '../src/roles/publish';
 
 describe('mensaje publicado de reaction roles', () => {
@@ -17,12 +16,5 @@ describe('mensaje publicado de reaction roles', () => {
     expect(
       reactionRoleDescription(null, [{ emoji: '⭐', roleId: '111111111111111111', label: null }]),
     ).toBe('⭐ <@&111111111111111111>');
-  });
-});
-
-describe('embeds pendientes del panel', () => {
-  it('reconoce el identificador provisional de los borradores', () => {
-    expect(isDraftMessageId('draft-1733150000000')).toBe(true);
-    expect(isDraftMessageId('1234567890123456789')).toBe(false);
   });
 });

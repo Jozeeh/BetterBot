@@ -21,7 +21,6 @@ vi.mock('@betterbot/db/client', () => {
       guild: model(),
       stickyMessage: model(),
       reactionRoleMessage: model(),
-      embedMessage: model(),
       autofeed: model(),
       socialSubscription: model(),
     },
@@ -32,7 +31,6 @@ const { prisma } = await import('@betterbot/db/client');
 const { enabledGuildIds } = await import('@betterbot/db/modules');
 const { republishStickies } = await import('../src/utilities/sticky');
 const { publishReactionRoleMessages } = await import('../src/roles/publish');
-const { publishDraftEmbeds } = await import('../src/content/embed-publish');
 const { AutofeedPoller } = await import('../src/feeds/autofeed');
 const { FeedService } = await import('../src/feeds/service');
 
@@ -50,13 +48,10 @@ describe('procesos periódicos y módulos desactivados', () => {
     expect(prisma.stickyMessage.findMany).not.toHaveBeenCalled();
   });
 
-  it('no publica reaction roles ni embeds sin sus módulos', async () => {
+  it('no publica reaction roles sin su módulo', async () => {
     await expect(publishReactionRoleMessages(client, 'bot')).resolves.toBe(0);
-    await expect(publishDraftEmbeds(client, 'bot')).resolves.toBe(0);
     expect(enabledGuildIds).toHaveBeenCalledWith('bot', 'reactionroles');
-    expect(enabledGuildIds).toHaveBeenCalledWith('bot', 'embeds');
     expect(prisma.reactionRoleMessage.findMany).not.toHaveBeenCalled();
-    expect(prisma.embedMessage.findMany).not.toHaveBeenCalled();
   });
 
   it('no sondea fuentes sin el módulo de feeds', async () => {
