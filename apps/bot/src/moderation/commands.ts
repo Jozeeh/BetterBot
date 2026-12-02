@@ -4,6 +4,7 @@ import {
   type ChatInputCommandInteraction,
   type GuildMember,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
+  type TextChannel,
 } from 'discord.js';
 import { commands, getCommand } from '@betterbot/discord';
 import { parseDuration, formatDuration, MAX_TIMEOUT_SECONDS } from '@betterbot/core';
@@ -16,6 +17,16 @@ import {
   warnMember,
   type ModerationContext,
 } from '../moderation/actions';
+import {
+  addUserNote,
+  clearUserNotes,
+  listUserNotes,
+  massbanUsers,
+  sendReport,
+  setLockdown,
+  softbanMember,
+  tempbanMember,
+} from '../moderation/extras';
 import { clearWarnings, listWarnings } from '../moderation/cases';
 
 export interface CommandContext {
@@ -34,6 +45,11 @@ function buildCommand(name: string): RESTPostAPIChatInputApplicationCommandsJSON
   const builder = new SlashCommandBuilder()
     .setName(definition.name)
     .setDescription(definition.description);
+
+  // Los comandos de moderación solo quedan visibles para quienes pueden moderar.
+  if (definition.moderatorOnly || definition.requiresPermission) {
+    builder.setDefaultMemberPermissions(0n);
+  }
 
   switch (name) {
     case 'ban':
@@ -106,6 +122,138 @@ function buildCommand(name: string): RESTPostAPIChatInputApplicationCommandsJSON
         )
         .addUserOption((option) =>
           option.setName('miembro').setDescription('Elimina solo los mensajes de este miembro'),
+        );
+      break;
+
+    case 'untimeout':
+      builder
+        .addUserOption((option) =>
+          option.setName('miembro').setDescription('Miembro a liberar').setRequired(true),
+        )
+        .addStringOption((option) => option.setName('motivo').setDescription('Motivo'));
+      break;
+
+    case 'softban':
+      builder
+        .addUserOption((option) =>
+          option.setName('miembro').setDescription('Miembro a expulsar').setRequired(true),
+        )
+        .addStringOption((option) => option.setName('motivo').setDescription('Motivo'))
+        .addIntegerOption((option) =>
+          option
+            .setName('dias')
+            .setDescription('Días de mensajes a eliminar (0-7)')
+            .setMinValue(0)
+            .setMaxValue(7),
+        );
+      break;
+
+    case 'tempban':
+      builder
+        .addUserOption((option) =>
+          option.setName('miembro').setDescription('Miembro a banear').setRequired(true),
+        )
+        .addStringOption((option) =>
+          option.setName('duracion').setDescription('Por ejemplo 1d o 7d').setRequired(true),
+        )
+        .addStringOption((option) => option.setName('motivo').setDescription('Motivo'))
+        .addIntegerOption((option) =>
+          option
+            .setName('dias')
+            .setDescription('Días de mensajes a eliminar (0-7)')
+            .setMinValue(0)
+            .setMaxValue(7),
+        );
+      break;
+
+    case 'massban':
+      builder
+        .addStringOption((option) =>
+          option
+            .setName('identificadores')
+            .setDescription('Identificadores separados por espacios o comas')
+            .setRequired(true),
+        )
+        .addStringOption((option) => option.setName('motivo').setDescription('Motivo'))
+        .addIntegerOption((option) =>
+          option
+            .setName('dias')
+            .setDescription('Días de mensajes a eliminar (0-7)')
+            .setMinValue(0)
+            .setMaxValue(7),
+        );
+      break;
+
+    case 'report':
+      builder.addStringOption((option) =>
+        option.setName('motivo').setDescription('Qué estás reportando').setRequired(true),
+      );
+      break;
+
+    case 'lockdown':
+      builder
+        .addSubcommand((sub) =>
+          sub
+            .setName('servidor')
+            .setDescription('Bloquea todos los canales de texto')
+            .addStringOption((option) =>
+              option.setName('duracion').setDescription('Duración, por ejemplo 30m'),
+            )
+            .addStringOption((option) => option.setName('motivo').setDescription('Motivo')),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('canal')
+            .setDescription('Bloquea el canal actual')
+            .addStringOption((option) =>
+              option.setName('duracion').setDescription('Duración, por ejemplo 30m'),
+            )
+            .addStringOption((option) => option.setName('motivo').setDescription('Motivo')),
+        );
+      break;
+
+    case 'unlock':
+      builder
+        .addStringOption((option) =>
+          option
+            .setName('alcance')
+            .setDescription('Qué reabrir')
+            .addChoices(
+              { name: 'Canal actual', value: 'canal' },
+              { name: 'Todo el servidor', value: 'servidor' },
+            ),
+        )
+        .addStringOption((option) => option.setName('motivo').setDescription('Motivo'));
+      break;
+
+    case 'notes':
+      builder
+        .addSubcommand((sub) =>
+          sub
+            .setName('añadir')
+            .setDescription('Añade una nota')
+            .addUserOption((option) =>
+              option.setName('miembro').setDescription('Miembro').setRequired(true),
+            )
+            .addStringOption((option) =>
+              option.setName('texto').setDescription('Contenido de la nota').setRequired(true),
+            ),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('ver')
+            .setDescription('Muestra las notas')
+            .addUserOption((option) =>
+              option.setName('miembro').setDescription('Miembro').setRequired(true),
+            ),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('limpiar')
+            .setDescription('Elimina todas las notas')
+            .addUserOption((option) =>
+              option.setName('miembro').setDescription('Miembro').setRequired(true),
+            ),
         );
       break;
 
@@ -314,11 +462,249 @@ const handlers: Record<string, Handler> = {
         : 'No se pudieron eliminar los mensajes (pueden tener más de 14 días).',
     );
   },
+
+  async untimeout(context) {
+    const { interaction } = context;
+    const moderation = await resolveModerationContext(context);
+    const member = await resolveTarget(interaction);
+
+    if (!moderation || !member) {
+      await reply(interaction, 'No se encontró al miembro en este servidor.');
+      return;
+    }
+
+    const result = await removeTimeout(moderation, member, {
+      reason: interaction.options.getString('motivo') ?? undefined,
+    });
+    await reply(interaction, result.message);
+  },
+
+  async softban(context) {
+    const { interaction } = context;
+    const moderation = await resolveModerationContext(context);
+    const member = await resolveTarget(interaction);
+
+    if (!moderation || !member) {
+      await reply(interaction, 'No se encontró al miembro en este servidor.');
+      return;
+    }
+
+    const result = await softbanMember(moderation, member, {
+      reason: interaction.options.getString('motivo') ?? undefined,
+      deleteDays: interaction.options.getInteger('dias') ?? undefined,
+    });
+    await reply(interaction, result.message);
+  },
+
+  async tempban(context) {
+    const { interaction } = context;
+    const moderation = await resolveModerationContext(context);
+
+    if (!moderation) {
+      await reply(interaction, 'Este comando solo funciona en servidores registrados.');
+      return;
+    }
+
+    const user = interaction.options.getUser('miembro', true);
+    const parsed = parseDuration(interaction.options.getString('duracion', true));
+
+    if (!parsed.valid) {
+      await reply(interaction, `Duración no válida: ${parsed.error}`);
+      return;
+    }
+
+    const result = await tempbanMember(
+      moderation,
+      { id: user.id, tag: user.tag },
+      {
+        reason: interaction.options.getString('motivo') ?? undefined,
+        durationS: parsed.seconds,
+        deleteDays: interaction.options.getInteger('dias') ?? undefined,
+      },
+    );
+    await reply(interaction, result.message);
+  },
+
+  async massban(context) {
+    const { interaction } = context;
+    const moderation = await resolveModerationContext(context);
+
+    if (!moderation) {
+      await reply(interaction, 'Este comando solo funciona en servidores registrados.');
+      return;
+    }
+
+    const raw = interaction.options.getString('identificadores', true);
+    const ids = raw.split(/[\s,]+/).filter(Boolean);
+
+    await interaction.deferReply({ ephemeral: true });
+
+    const result = await massbanUsers(moderation, ids, {
+      reason: interaction.options.getString('motivo') ?? undefined,
+      deleteDays: interaction.options.getInteger('dias') ?? undefined,
+    });
+
+    await interaction.editReply(result.message);
+  },
+
+  async report(context) {
+    const { interaction } = context;
+    const moderation = await resolveModerationContext(context);
+
+    if (!moderation) {
+      await reply(interaction, 'Este comando solo funciona en servidores registrados.');
+      return;
+    }
+
+    const config = await prisma.moduleSetting.findUnique({
+      where: { guildId_module: { guildId: moderation.guildRecordId, module: 'moderation' } },
+    });
+    const settings = (config?.config ?? {}) as { reportChannelId?: string };
+
+    if (!settings.reportChannelId) {
+      await reply(interaction, 'El canal de reportes no está configurado.');
+      return;
+    }
+
+    const result = await sendReport(moderation, {
+      reporterId: interaction.user.id,
+      reporterTag: interaction.user.tag,
+      message: interaction.options.getString('motivo', true),
+      channelId: settings.reportChannelId,
+      jumpUrl: `https://discord.com/channels/${moderation.guild.id}/${interaction.channelId}`,
+    });
+
+    await reply(interaction, result.message);
+  },
+
+  async lockdown(context) {
+    const { interaction } = context;
+    const moderation = await resolveModerationContext(context);
+
+    if (!moderation || !interaction.guild) {
+      await reply(interaction, 'Este comando solo funciona en servidores registrados.');
+      return;
+    }
+
+    const sub = interaction.options.getSubcommand(true);
+    const durationRaw = interaction.options.getString('duracion');
+    let durationS: number | undefined;
+
+    if (durationRaw) {
+      const parsed = parseDuration(durationRaw);
+      if (!parsed.valid) {
+        await reply(interaction, `Duración no válida: ${parsed.error}`);
+        return;
+      }
+      durationS = parsed.seconds;
+    }
+
+    await interaction.deferReply({ ephemeral: true });
+
+    if (sub === 'servidor') {
+      const channels = [...interaction.guild.channels.cache.values()].filter(
+        (channel): channel is TextChannel =>
+          channel.isTextBased() && 'permissionOverwrites' in channel,
+      );
+
+      const result = await setLockdown(moderation, channels, 'lock', {
+        reason: interaction.options.getString('motivo') ?? undefined,
+        durationS,
+      });
+
+      await interaction.editReply(result.message);
+      return;
+    }
+
+    const result = await setLockdown(moderation, [interaction.channel as TextChannel], 'lock', {
+      reason: interaction.options.getString('motivo') ?? undefined,
+      durationS,
+    });
+
+    await interaction.editReply(result.message);
+  },
+
+  async unlock(context) {
+    const { interaction } = context;
+    const moderation = await resolveModerationContext(context);
+
+    if (!moderation || !interaction.guild) {
+      await reply(interaction, 'Este comando solo funciona en servidores registrados.');
+      return;
+    }
+
+    await interaction.deferReply({ ephemeral: true });
+
+    const channels =
+      interaction.options.getString('alcance') === 'servidor'
+        ? [...interaction.guild.channels.cache.values()].filter(
+            (channel): channel is TextChannel =>
+              channel.isTextBased() && 'permissionOverwrites' in channel,
+          )
+        : [interaction.channel as TextChannel];
+
+    const result = await setLockdown(moderation, channels, 'unlock', {
+      reason: interaction.options.getString('motivo') ?? undefined,
+    });
+
+    await interaction.editReply(result.message);
+  },
+
+  async notes(context) {
+    const { interaction, botId } = context;
+    const moderation = await resolveModerationContext(context);
+
+    if (!moderation) {
+      await reply(interaction, 'Este comando solo funciona en servidores registrados.');
+      return;
+    }
+
+    const sub = interaction.options.getSubcommand(true);
+    const user = interaction.options.getUser('miembro', true);
+
+    if (sub === 'añadir') {
+      const result = await addUserNote({
+        botId,
+        guildRecordId: moderation.guildRecordId,
+        userId: user.id,
+        content: interaction.options.getString('texto', true),
+      });
+      await reply(interaction, result.message);
+      return;
+    }
+
+    if (sub === 'limpiar') {
+      const removed = await clearUserNotes(botId, moderation.guildRecordId, user.id);
+      await reply(interaction, `Se eliminaron ${removed} notas.`);
+      return;
+    }
+
+    const notes = await listUserNotes(botId, moderation.guildRecordId, user.id);
+
+    if (notes.length === 0) {
+      await reply(interaction, 'Ese miembro no tiene notas.');
+      return;
+    }
+
+    const description = notes
+      .map((note) => `• ${note.content} — <t:${Math.floor(note.createdAt.getTime() / 1000)}:R>`)
+      .join('\n');
+
+    await interaction.reply({
+      embeds: [
+        new EmbedBuilder()
+          .setTitle(`Notas de ${user.tag}`)
+          .setDescription(description.slice(0, 4000))
+          .setColor(0x5865f2),
+      ],
+      ephemeral: true,
+    });
+  },
 };
 
 export function moderationCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
   return commands
-    .filter((command) => command.category === 'moderation' && command.name !== 'untimeout')
+    .filter((command) => command.category === 'moderation')
     .map((command) => buildCommand(command.name));
 }
 
