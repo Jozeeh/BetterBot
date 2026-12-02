@@ -98,12 +98,24 @@ const handlers: Record<string, Handler> = {
   config: { data: buildCommand('config'), execute: config },
 };
 
+/**
+ * Registra únicamente los comandos que el catálogo marca como implementados y
+ * que tienen un manejador. Así nunca se publica en Discord un comando vacío.
+ */
 export function registeredCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
-  return Object.values(handlers).map((handler) => handler.data);
+  return commands
+    .filter((command) => command.implemented)
+    .map((command) => {
+      const handler = handlers[command.name];
+      if (!handler) {
+        throw new Error(`El comando ${command.name} está marcado como implementado pero no tiene manejador`);
+      }
+      return handler.data;
+    });
 }
 
 export function implementedCommandNames(): string[] {
-  return Object.keys(handlers);
+  return commands.filter((command) => command.implemented).map((command) => command.name);
 }
 
 export async function runCommand(

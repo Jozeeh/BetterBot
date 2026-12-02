@@ -23,6 +23,8 @@ export interface CommandDefinition {
   module?: string;
   /** Los comandos de moderación se restringen a moderadores por defecto. */
   moderatorOnly?: boolean;
+  /** Indica si el bot ya implementa el comando. */
+  implemented?: boolean;
 }
 
 /**
@@ -30,13 +32,14 @@ export interface CommandDefinition {
  * módulo de configuración de comandos y el bot para registrarlos en Discord.
  */
 export const commands: CommandDefinition[] = [
-  { name: 'help', description: 'Muestra la lista de comandos disponibles', category: 'info' },
-  { name: 'ping', description: 'Comprueba la latencia del bot', category: 'info' },
+  { name: 'help', description: 'Muestra la lista de comandos disponibles', category: 'info', implemented: true },
+  { name: 'ping', description: 'Comprueba la latencia del bot', category: 'info', implemented: true },
   {
     name: 'config',
     description: 'Consulta la configuración del servidor',
     category: 'config',
     requiresPermission: 'ManageGuild',
+    implemented: true,
   },
   {
     name: 'prefix',
