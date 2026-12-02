@@ -13,6 +13,7 @@ import { prefixCommands, runPrefixCommand } from './content/prefix';
 import { communityCommands, runCommunityCommand } from './community/commands';
 import { logCommands, runLogCommand } from './logging/commands';
 import { levelCommands, runLevelCommand } from './levels/commands';
+import { infoCommands, runInfoCommand } from './info/commands';
 
 interface Handler {
   data: RESTPostAPIChatInputApplicationCommandsJSONBody;
@@ -126,6 +127,7 @@ const moduleCommands: Array<() => RESTPostAPIChatInputApplicationCommandsJSONBod
   communityCommands,
   logCommands,
   levelCommands,
+  infoCommands,
 ];
 
 const runners: Array<
@@ -139,6 +141,7 @@ const runners: Array<
   runCommunityCommand,
   runLogCommand,
   runLevelCommand,
+  runInfoCommand,
 ];
 
 /**

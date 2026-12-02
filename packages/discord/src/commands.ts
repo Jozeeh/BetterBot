@@ -271,6 +271,36 @@ export const commands: CommandDefinition[] = [
     moderatorOnly: true,
     implemented: true,
   },
+  {
+    name: 'members',
+    description: 'Listados de miembros por antigüedad y entrada',
+    category: 'info',
+    implemented: true,
+  },
+  {
+    name: 'avatars',
+    description: 'Muestra los avatares de un miembro',
+    category: 'info',
+    implemented: true,
+  },
+  {
+    name: 'serverinfo',
+    description: 'Muestra información del servidor',
+    category: 'info',
+    implemented: true,
+  },
+  {
+    name: 'charinfo',
+    description: 'Muestra información sobre los caracteres de un texto',
+    category: 'info',
+    implemented: true,
+  },
+  {
+    name: 'permissions',
+    description: 'Muestra los permisos de un miembro o del bot',
+    category: 'info',
+    implemented: true,
+  },
 ];
 
 export function getCommand(name: string): CommandDefinition | undefined {
