@@ -39,6 +39,7 @@ export default async function GuildPage({
     { key: 'suggestions', label: 'Sugerencias' },
     { key: 'starboard', label: 'Starboard' },
     { key: 'utilities', label: 'Utilidades' },
+    { key: 'voicelink', label: 'Voz y cumpleaños' },
   ];
 
   const moduleLinks: Record<string, string> = {
@@ -55,6 +56,7 @@ export default async function GuildPage({
     feeds: `/dashboard/${botId}/g/${guildId}/feeds`,
     utilities: `/dashboard/${botId}/g/${guildId}/utilities`,
     tags: `/dashboard/${botId}/g/${guildId}/tags`,
+    voicelink: `/dashboard/${botId}/g/${guildId}/voicelink`,
   };
 
   return (
