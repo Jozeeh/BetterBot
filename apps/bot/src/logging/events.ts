@@ -9,6 +9,7 @@ import {
   type VoiceState,
 } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 
 /** Mapa de eventos a bits, con el mismo orden que usa la documentación. */
 export const LOG_EVENTS: Record<string, number> = {
@@ -98,6 +99,9 @@ export class LogEvents {
   }
 
   private async target(discordGuildId: string, event: string): Promise<LogTarget | null> {
+    if (!(await isModuleEnabled(this.botId, discordGuildId, 'logging'))) {
+      return null;
+    }
     const guild = await prisma.guild.findFirst({
       where: { botId: this.botId, discordId: discordGuildId },
       select: { id: true },

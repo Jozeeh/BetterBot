@@ -1,5 +1,6 @@
 import type { Client, Message } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import { parse, runTag, createContext } from '@betterbot/tagscript';
 
 interface CachedTrigger {
@@ -67,6 +68,9 @@ export class TriggerEvents {
 
   private async onMessage(message: Message): Promise<void> {
     if (!message.guildId || message.author.bot || !message.guild) {
+      return;
+    }
+    if (!(await isModuleEnabled(this.botId, message.guildId, 'tags'))) {
       return;
     }
 

@@ -9,6 +9,7 @@ import {
   type TextChannel,
 } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import { logger } from '../logger';
 
 interface StarboardConfig {
@@ -52,6 +53,9 @@ export class StarboardEvents {
   }
 
   private async config(guildDiscordId: string): Promise<StarboardConfig | null> {
+    if (!(await isModuleEnabled(this.botId, guildDiscordId, 'starboard'))) {
+      return null;
+    }
     const cached = this.cache.get(guildDiscordId);
     if (cached && Date.now() - cached.loadedAt < CACHE_TTL_MS) {
       return cached.config;

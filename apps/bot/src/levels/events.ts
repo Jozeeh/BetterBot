@@ -1,5 +1,6 @@
 import type { Client, Message } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import { loadLevelConfig, levelFromXp, randomXp } from './commands';
 
 const COOLDOWN_MS = 60_000;
@@ -39,6 +40,9 @@ export class LevelEvents {
 
   private async onMessage(message: Message): Promise<void> {
     if (!message.guildId || message.author.bot || message.content.length < 3) {
+      return;
+    }
+    if (!(await isModuleEnabled(this.botId, message.guildId, 'levels'))) {
       return;
     }
 

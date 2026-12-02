@@ -1,5 +1,6 @@
 import { PermissionFlagsBits, type Client, type Message } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import { createContext, runTag } from '@betterbot/tagscript';
 import { logger } from '../logger';
 import { resolveTag } from './commands';
@@ -95,6 +96,9 @@ export class PrefixTagEvents {
 
     const invocation = parsePrefixInvocation(message.content, prefixes);
     if (!invocation) {
+      return;
+    }
+    if (!(await isModuleEnabled(this.botId, message.guildId, 'tags'))) {
       return;
     }
 

@@ -8,6 +8,7 @@ import {
   type User,
 } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import { createContext, runTag } from '@betterbot/tagscript';
 import { logger } from '../logger';
 
@@ -69,6 +70,9 @@ export class GreetingEvents {
   }
 
   private async loadConfig(guildDiscordId: string) {
+    if (!(await isModuleEnabled(this.botId, guildDiscordId, 'welcome'))) {
+      return null;
+    }
     const guild = await prisma.guild.findFirst({
       where: { botId: this.botId, discordId: guildDiscordId },
       select: { id: true },

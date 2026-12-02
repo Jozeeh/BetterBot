@@ -1,5 +1,6 @@
 import { Events, type Client, type VoiceState } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import { logger } from '../logger';
 
 interface CachedLink {
@@ -54,6 +55,9 @@ export class VoiceLinkEvents {
     }
 
     if (oldState.channelId === newState.channelId) {
+      return;
+    }
+    if (!(await isModuleEnabled(this.botId, guildId, 'voicelink'))) {
       return;
     }
 

@@ -1,5 +1,6 @@
 import { EmbedBuilder, Events, type Client, type Message } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import { logger } from '../logger';
 
 interface CachedHighlight {
@@ -61,6 +62,9 @@ export class HighlightEvents {
 
     const content = message.content ?? '';
     if (content.length < 2) {
+      return;
+    }
+    if (!(await isModuleEnabled(this.botId, message.guildId, 'utilities'))) {
       return;
     }
 

@@ -8,6 +8,7 @@ import {
   type User,
 } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import { logger } from '../logger';
 import { rolesForJoin, scheduleTimedRoles, captureStickyRoles, addRoles } from './service';
 import { handleReaction } from './reaction';
@@ -55,6 +56,10 @@ export class RoleEvents {
   }
 
   private async onMemberAdd(member: GuildMember): Promise<void> {
+    if (!(await isModuleEnabled(this.botId, member.guild.id, 'roles'))) {
+      return;
+    }
+
     const guildRecordId = await this.guildRecord(member.guild.id);
     if (!guildRecordId) {
       return;
@@ -77,6 +82,9 @@ export class RoleEvents {
 
   private async onMemberRemove(member: GuildMember | PartialGuildMemberLike): Promise<void> {
     if (!member.guild) {
+      return;
+    }
+    if (!(await isModuleEnabled(this.botId, member.guild.id, 'roles'))) {
       return;
     }
 
@@ -115,6 +123,9 @@ export class RoleEvents {
 
     const guild = reaction.message.guild;
     if (!guild) {
+      return;
+    }
+    if (!(await isModuleEnabled(this.botId, guild.id, 'reactionroles'))) {
       return;
     }
 

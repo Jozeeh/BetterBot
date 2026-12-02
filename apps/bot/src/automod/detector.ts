@@ -1,5 +1,6 @@
 import type { Client, Message, GuildMember } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
 import {
   evaluateMessage,
   parsePunishments,
@@ -65,6 +66,9 @@ export class AutomodDetector {
 
   async handle(message: Message, _client: Client): Promise<void> {
     if (!message.guildId || message.author.bot || !message.guild) {
+      return;
+    }
+    if (!(await isModuleEnabled(this.botId, message.guildId, 'automod'))) {
       return;
     }
 
