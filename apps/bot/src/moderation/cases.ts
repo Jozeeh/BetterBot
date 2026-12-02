@@ -1,5 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import type { ModCase } from '@betterbot/db';
+import type { Client } from 'discord.js';
+import { publishCase } from './modlog';
 
 /**
  * Obtiene el siguiente número de caso para un servidor. El número es por bot y
@@ -26,12 +28,14 @@ export interface CreateCaseInput {
   durationS?: number;
   expiresAt?: Date;
   meta?: Record<string, unknown>;
+  /** Cliente de Discord usado para publicar el caso en modlogs. */
+  client?: Client;
 }
 
 export async function createCase(input: CreateCaseInput): Promise<ModCase> {
   const caseNumber = await nextCaseNumber(input.botId, input.guildId);
 
-  return prisma.modCase.create({
+  const record = await prisma.modCase.create({
     data: {
       botId: input.botId,
       guildId: input.guildId,
@@ -47,6 +51,12 @@ export async function createCase(input: CreateCaseInput): Promise<ModCase> {
       meta: (input.meta ?? null) as never,
     },
   });
+
+  if (input.client) {
+    await publishCase(input.client, input.botId, input.guildId, record).catch(() => false);
+  }
+
+  return record;
 }
 
 export async function addWarning(input: {

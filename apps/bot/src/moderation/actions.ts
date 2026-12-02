@@ -53,6 +53,7 @@ export async function banMember(
 
   const record = await createCase({
     botId: context.botId,
+    client: context.guild.client,
     guildId: context.guildRecordId,
     action: options.durationS ? 'tempban' : 'ban',
     targetId: member.id,
@@ -82,6 +83,7 @@ export async function kickMember(
 
   const record = await createCase({
     botId: context.botId,
+    client: context.guild.client,
     guildId: context.guildRecordId,
     action: 'kick',
     targetId: member.id,
@@ -113,6 +115,7 @@ export async function timeoutMember(
 
   const record = await createCase({
     botId: context.botId,
+    client: context.guild.client,
     guildId: context.guildRecordId,
     action: seconds >= MAX_TIMEOUT_SECONDS ? 'mute' : 'timeout',
     targetId: member.id,
@@ -142,6 +145,7 @@ export async function removeTimeout(
 
   const record = await createCase({
     botId: context.botId,
+    client: context.guild.client,
     guildId: context.guildRecordId,
     action: 'untimeout',
     targetId: member.id,
@@ -177,6 +181,7 @@ export async function warnMember(
 
   const record = await createCase({
     botId: context.botId,
+    client: context.guild.client,
     guildId: context.guildRecordId,
     action: 'warn',
     targetId: member.id,
