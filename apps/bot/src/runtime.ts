@@ -14,6 +14,7 @@ import { StarboardEvents } from './starboard/events';
 import { HighlightEvents } from './utilities/highlights';
 import { VoiceLinkEvents } from './utilities/voicelink';
 import { BirthdayEvents } from './utilities/birthdays';
+import { GreetingEvents } from './welcome/events';
 import { FeedService } from './feeds/service';
 import { AutofeedPoller } from './feeds/autofeed';
 import { SocialPoller } from './feeds/social';
@@ -98,6 +99,7 @@ export class BotRuntime {
     new StarboardEvents(bot.id).register(this.client);
     new HighlightEvents(bot.id).register(this.client);
     new VoiceLinkEvents(bot.id).register(this.client);
+    new GreetingEvents(bot.id).register(this.client);
 
     const components = new ComponentEvents(bot.id);
     this.client.on('interactionCreate', (interaction) => {
