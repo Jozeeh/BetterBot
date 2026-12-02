@@ -7,8 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./client": "./src/client.ts",
-    "./repositories": "./src/repositories/index.ts"
+    "./client": "./src/client.ts"
   },
   "scripts": {
     "generate": "node scripts/generate-all.mjs",
