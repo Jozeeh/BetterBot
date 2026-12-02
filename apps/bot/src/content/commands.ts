@@ -7,6 +7,7 @@ import {
 import { DiscordLimits } from '@betterbot/discord';
 import { runTag, createContext } from '@betterbot/tagscript';
 import { resolveTagName } from '@betterbot/discord';
+import { generatePublicId, shareUrl } from '@betterbot/core';
 import { prisma } from '@betterbot/db/client';
 
 async function guildRecordId(botId: string, discordId: string): Promise<string | null> {
@@ -80,6 +81,25 @@ async function resolveTag(
   };
 }
 
+/**
+ * Genera un identificador público que no exista. Reintenta unas pocas veces
+ * para cubrir la colisión, que con 7 caracteres es improbable pero posible.
+ */
+async function uniquePublicId(): Promise<string> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const candidate = generatePublicId();
+    const existing = await prisma.tag.findFirst({
+      where: { publicId: candidate },
+      select: { id: true },
+    });
+    if (!existing) {
+      return candidate;
+    }
+  }
+
+  throw new Error('No se pudo generar un identificador público único');
+}
+
 export function contentCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
   const tag = new SlashCommandBuilder()
     .setName('tag')
@@ -108,6 +128,22 @@ export function contentCommands(): RESTPostAPIChatInputApplicationCommandsJSONBo
       sub
         .setName('borrar')
         .setDescription('Elimina un tag')
+        .addStringOption((option) =>
+          option.setName('nombre').setDescription('Nombre del tag').setRequired(true),
+        ),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('compartir')
+        .setDescription('Genera un enlace público para el tag')
+        .addStringOption((option) =>
+          option.setName('nombre').setDescription('Nombre del tag').setRequired(true),
+        ),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('dejar-de-compartir')
+        .setDescription('Desactiva el enlace público del tag')
         .addStringOption((option) =>
           option.setName('nombre').setDescription('Nombre del tag').setRequired(true),
         ),
@@ -277,6 +313,52 @@ export async function runContentCommand(
       },
     });
     await reply(interaction, `Tag \`${tagName}\` creado.`);
+    return true;
+  }
+
+  if (sub === 'compartir') {
+    const target = await resolveTag(recordId, tagName);
+    if (!target) {
+      await reply(interaction, 'Ese tag no existe.');
+      return true;
+    }
+
+    if (target.tag.nsfw) {
+      await reply(
+        interaction,
+        'No se puede compartir un tag marcado como NSFW. Desactiva esa opción primero.',
+      );
+      return true;
+    }
+
+    const publicId = await uniquePublicId();
+
+    await prisma.tag.update({
+      where: { id: target.tag.id },
+      data: { shared: true, publicId },
+    });
+
+    const baseUrl = process.env.APP_URL ?? 'http://localhost:3000';
+    await reply(
+      interaction,
+      `Enlace público de \`${target.tag.name}\`: ${shareUrl(baseUrl, publicId)}`,
+    );
+    return true;
+  }
+
+  if (sub === 'dejar-de-compartir') {
+    const target = await resolveTag(recordId, tagName);
+    if (!target) {
+      await reply(interaction, 'Ese tag no existe.');
+      return true;
+    }
+
+    await prisma.tag.update({
+      where: { id: target.tag.id },
+      data: { shared: false, publicId: null },
+    });
+
+    await reply(interaction, `El tag \`${target.tag.name}\` ya no está compartido.`);
     return true;
   }
 
