@@ -7,6 +7,7 @@ import { AutomodDetector } from './automod/detector';
 import { RoleEvents } from './roles/events';
 import { LogEvents } from './logging/events';
 import { LevelEvents } from './levels/events';
+import { ScheduledEvents } from './utilities/scheduled';
 
 export interface BotRecord {
   id: string;
@@ -38,12 +39,14 @@ export class BotRuntime {
   private readonly client: Client;
   private readonly appKey: string;
   private readonly automod: AutomodDetector;
+  private readonly scheduled: ScheduledEvents;
   private heartbeatTimer?: NodeJS.Timeout;
 
   constructor(bot: BotRecord, appKey: string) {
     this.bot = bot;
     this.appKey = appKey;
     this.automod = new AutomodDetector(bot.id);
+    this.scheduled = new ScheduledEvents(bot.id);
     this.client = new Client({
       intents: INTENTS,
       partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.GuildMember],
@@ -105,6 +108,7 @@ export class BotRuntime {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = undefined;
     }
+    this.scheduled.stop();
     if (!this.client.isReady() && this.client.readyTimestamp === null) {
       return;
     }
@@ -131,6 +135,7 @@ export class BotRuntime {
 
     await this.syncGuilds();
     await this.registerCommands();
+    this.scheduled.start(this.client);
 
     this.heartbeatTimer = setInterval(() => {
       void this.sendHeartbeat();

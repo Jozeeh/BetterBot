@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Badge, StatusDot } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
 import { getSessionUser } from '@/lib/auth/session';
+import { buildInviteUrl, calculatePermissions } from '@betterbot/discord';
 
 export default async function BotPage({ params }: { params: Promise<{ botId: string }> }) {
   const { botId } = await params;
@@ -22,23 +23,6 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
   if (!bot) {
     notFound();
   }
-
-  const modules = [
-    { key: 'logging', label: 'Registros' },
-    { key: 'moderation', label: 'Moderación' },
-    { key: 'automod', label: 'Automod' },
-    { key: 'roles', label: 'Roles' },
-    { key: 'reactionroles', label: 'Reaction roles' },
-    { key: 'tags', label: 'Tags' },
-    { key: 'triggers', label: 'Triggers' },
-    { key: 'embeds', label: 'Embeds' },
-    { key: 'welcome', label: 'Bienvenidas' },
-    { key: 'starboard', label: 'Starboard' },
-    { key: 'feeds', label: 'Feeds' },
-    { key: 'levels', label: 'Niveles' },
-    { key: 'suggestions', label: 'Sugerencias' },
-    { key: 'utilities', label: 'Utilidades' },
-  ];
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10">
@@ -65,22 +49,45 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
             />
             <Badge>{bot._count.guilds} servidores</Badge>
             <Badge>{bot._count.tags} tags</Badge>
-            <Badge>{bot._count.triggers} triggers</Badge>
+            <Badge>{bot._count.modCases} casos</Badge>
           </div>
         </div>
-        <Link
-          href={`/dashboard/${bot.id}/commands`}
-          className="inline-flex h-9 shrink-0 items-center rounded-md border border-border-strong px-3 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
-        >
-          Comandos
-        </Link>
+        <div className="flex shrink-0 gap-2">
+          <Link
+            href={`/dashboard/${bot.id}/commands`}
+            className="inline-flex h-9 items-center rounded-md border border-border-strong px-3 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+          >
+            Comandos
+          </Link>
+          <Link
+            href={`/dashboard/${bot.id}/personalize`}
+            className="inline-flex h-9 items-center rounded-md border border-border-strong px-3 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+          >
+            Personalizar
+          </Link>
+        </div>
       </header>
+
+      <section className="mb-8 rounded-lg border border-border-subtle bg-surface-raised p-4">
+        <p className="text-xs text-text-muted">Enlace de invitación con los permisos necesarios:</p>
+        <a
+          href={buildInviteUrl(bot.discordAppId)}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="mt-1 block truncate font-mono text-xs text-accent hover:underline"
+        >
+          {buildInviteUrl(bot.discordAppId)}
+        </a>
+        <p className="mt-1 text-[11px] text-text-muted">
+          Permisos solicitados: {calculatePermissions()}
+        </p>
+      </section>
 
       <section className="mb-8">
         <h2 className="mb-3 text-sm font-medium text-text-primary">Servidores</h2>
         {bot.guilds.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
-            Este bot todavía no está en ningún servidor.
+            Este bot todavía no está en ningún servidor. Usa el enlace de invitación.
           </p>
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
@@ -96,28 +103,14 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
                   <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
                     {guild.name}
                   </span>
+                  <Badge tone={guild.active ? 'success' : 'danger'}>
+                    {guild.active ? 'Activo' : 'Inactivo'}
+                  </Badge>
                 </Link>
               </li>
             ))}
           </ul>
         )}
-      </section>
-
-      <section>
-        <h2 className="mb-1 text-sm font-medium text-text-primary">Módulos</h2>
-        <p className="mb-3 text-xs text-text-muted">
-          Los módulos se configuran por servidor. Selecciona un servidor para ajustarlos.
-        </p>
-        <ul className="grid gap-2 sm:grid-cols-3">
-          {modules.map((module) => (
-            <li
-              key={module.key}
-              className="rounded-md border border-border-subtle bg-surface-raised px-3 py-3 text-sm text-text-secondary"
-            >
-              {module.label}
-            </li>
-          ))}
-        </ul>
       </section>
     </main>
   );

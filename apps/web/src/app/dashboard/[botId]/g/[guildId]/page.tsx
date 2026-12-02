@@ -38,6 +38,7 @@ export default async function GuildPage({
     { key: 'levels', label: 'Niveles' },
     { key: 'suggestions', label: 'Sugerencias' },
     { key: 'starboard', label: 'Starboard' },
+    { key: 'utilities', label: 'Utilidades' },
   ];
 
   const moduleLinks: Record<string, string> = {
@@ -52,6 +53,7 @@ export default async function GuildPage({
     suggestions: `/dashboard/${botId}/g/${guildId}/suggestions`,
     starboard: `/dashboard/${botId}/g/${guildId}/starboard`,
     feeds: `/dashboard/${botId}/g/${guildId}/feeds`,
+    utilities: `/dashboard/${botId}/g/${guildId}/utilities`,
   };
 
   return (
