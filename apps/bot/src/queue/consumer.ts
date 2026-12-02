@@ -120,6 +120,10 @@ export class BotJobConsumer {
           await this.applyRole(payload);
           break;
         }
+        case 'moderation.unban': {
+          await this.liftPunishment(payload);
+          break;
+        }
         default:
           throw new Error(`Trabajo no soportado por el bot: ${kind}`);
       }
@@ -168,6 +172,35 @@ export class BotJobConsumer {
       await member.roles.remove(roleId, 'Rol temporal');
     } else {
       await member.roles.add(roleId, 'Rol programado');
+    }
+  }
+
+  /**
+   * Levanta un castigo temporal cuya duración venció. Si el baneo ya no está
+   * activo, el trabajo se considera completado sin error.
+   */
+  private async liftPunishment(payload: Record<string, unknown>): Promise<void> {
+    const guildId = String(payload.guildId ?? '');
+    const userId = String(payload.userId ?? '');
+    const reason = String(payload.reason ?? 'Expiración del castigo');
+
+    if (!guildId || !userId) {
+      throw new Error('Datos incompletos para levantar el castigo');
+    }
+
+    const guild = await this.client!.guilds.fetch(guildId).catch(() => null);
+    if (!guild) {
+      throw new Error('No se pudo acceder al servidor');
+    }
+
+    const banned = await guild.bans.fetch(userId).catch(() => null);
+    if (banned) {
+      await guild.members.unban(userId, reason);
+    }
+
+    const member = await guild.members.fetch(userId).catch(() => null);
+    if (member?.isCommunicationDisabled()) {
+      await member.timeout(null, reason).catch(() => undefined);
     }
   }
 }
