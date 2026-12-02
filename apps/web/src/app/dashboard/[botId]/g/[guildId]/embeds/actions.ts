@@ -1,41 +1,53 @@
 'use server';
 
 import { prisma } from '@betterbot/db/client';
+import { isModuleEnabled } from '@betterbot/db/modules';
+import {
+  buildEmbedMessagePayload,
+  extractMessageEmbed,
+  isOwnMessage,
+  isSnowflake,
+  messageUrl,
+  parseEmbedJson,
+  parseMessageReference,
+  toDiscordEmbed,
+  validateEmbed,
+  type ApiMessage,
+  type EmbedDraft,
+  type SendableChannel,
+} from '@betterbot/discord';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
-import { validateEmbed, toDiscordEmbed, parseEmbedJson } from '@betterbot/discord';
+import {
+  assertChannelInGuild,
+  fetchMessage,
+  findGuildMessage,
+  loadGuildChannels,
+  MessageLookupError,
+} from '@/lib/discord/guild';
+import {
+  DiscordApiError,
+  describeError,
+  discordRequest,
+  getBotCredentials,
+} from '@/lib/discord/rest';
 
-const ID_PATTERN = /^\d{5,25}$/;
+const MODULE_DISABLED =
+  'El módulo de embeds está desactivado en este servidor. Actívalo en Módulos para enviar o editar mensajes.';
 
-export interface SaveEmbedInput {
-  channelId: string;
-  raw: string;
-  hidden?: boolean;
-}
-
-export interface SaveEmbedResult {
+export interface EmbedActionResult {
   ok: boolean;
   error?: string;
   issues?: string[];
-  id?: string;
 }
 
-/**
- * Guarda un embed creado desde el panel. El JSON se valida contra los límites de
- * Discord antes de persistirlo, y se normaliza al formato de la API.
- */
-export async function saveEmbed(
-  botId: string,
-  guildDiscordId: string,
-  input: SaveEmbedInput,
-): Promise<SaveEmbedResult> {
-  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+type PreparedEmbed =
+  | { ok: true; embed: Record<string, unknown>; characters: number }
+  | { ok: false; error: string; issues: string[] };
 
-  if (!ID_PATTERN.test(input.channelId.trim())) {
-    return { ok: false, error: 'El identificador del canal no es válido' };
-  }
-
-  const parsed = parseEmbedJson(input.raw);
+/** Valida el JSON contra los límites de Discord y lo normaliza al formato de la API. */
+function prepareEmbed(raw: string): PreparedEmbed {
+  const parsed = parseEmbedJson(raw);
   if (!parsed.ok || !parsed.draft) {
     return { ok: false, error: 'El JSON no es válido', issues: parsed.errors };
   }
@@ -49,32 +61,66 @@ export async function saveEmbed(
     };
   }
 
-  const normalized = toDiscordEmbed(parsed.draft);
+  return { ok: true, embed: toDiscordEmbed(parsed.draft), characters: validation.characters };
+}
 
-  // Se reutiliza el registro si ya existe para ese canal y mensaje local.
-  const existing = await prisma.embedMessage.findFirst({
-    where: { botId, guildId: guild.id, channelId: input.channelId.trim() },
-    orderBy: { createdAt: 'desc' },
-  });
+function lookupMessage(error: unknown, fallback: string): string {
+  return error instanceof MessageLookupError ? error.message : describeError(error, fallback);
+}
+
+// ---------------------------------------------------------------------------
+// Plantillas
+
+export interface SaveTemplateInput {
+  /** Plantilla que se sobrescribe; sin él se crea una nueva. */
+  id?: string | null;
+  raw: string;
+  /** Mensaje de origen cuando la plantilla se crea a partir de uno enviado. */
+  channelId?: string | null;
+  messageId?: string | null;
+}
+
+export interface SaveTemplateResult extends EmbedActionResult {
+  id?: string;
+  embed?: Record<string, unknown>;
+}
+
+/**
+ * Guarda una plantilla de embed. Cada plantilla es independiente: crear una
+ * nueva nunca sobrescribe otra, y solo se actualiza la indicada por su ID.
+ */
+export async function saveEmbedTemplate(
+  botId: string,
+  guildDiscordId: string,
+  input: SaveTemplateInput,
+): Promise<SaveTemplateResult> {
+  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+
+  const prepared = prepareEmbed(input.raw);
+  if (!prepared.ok) {
+    return { ok: false, error: prepared.error, issues: prepared.issues };
+  }
 
   let id: string;
 
-  if (existing && input.hidden !== undefined) {
-    await prisma.embedMessage.update({
-      where: { id: existing.id },
-      data: { json: normalized as never, hidden: input.hidden },
+  if (input.id) {
+    const updated = await prisma.embedMessage.updateMany({
+      where: { id: input.id, botId, guildId: guild.id },
+      data: { json: prepared.embed as never },
     });
-    id = existing.id;
+    if (updated.count === 0) {
+      return { ok: false, error: 'La plantilla ya no existe' };
+    }
+    id = input.id;
   } else {
     const created = await prisma.embedMessage.create({
       data: {
         botId,
         guildId: guild.id,
-        channelId: input.channelId.trim(),
-        messageId: `draft-${Date.now()}`,
-        json: normalized as never,
+        channelId: isSnowflake(input.channelId) ? input.channelId : '',
+        messageId: isSnowflake(input.messageId) ? input.messageId : '',
+        json: prepared.embed as never,
         createdBy: user.id,
-        hidden: input.hidden ?? false,
       },
     });
     id = created.id;
@@ -85,11 +131,11 @@ export async function saveEmbed(
     botId,
     guildId: guild.id,
     action: 'embed.save',
-    target: input.channelId,
-    after: { id, characters: validation.characters },
+    target: id,
+    after: { id, characters: prepared.characters },
   });
 
-  return { ok: true, id };
+  return { ok: true, id, embed: prepared.embed };
 }
 
 export async function deleteEmbed(
@@ -112,26 +158,254 @@ export async function deleteEmbed(
   return { ok: true };
 }
 
-export async function toggleEmbedHidden(
+// ---------------------------------------------------------------------------
+// Canales
+
+export interface ChannelListResult extends EmbedActionResult {
+  channels?: SendableChannel[];
+  permissionsChecked?: boolean;
+}
+
+export async function listEmbedChannels(
   botId: string,
   guildDiscordId: string,
-  id: string,
-  hidden: boolean,
-): Promise<{ ok: boolean }> {
+  refresh = false,
+): Promise<ChannelListResult> {
+  await requireGuildAccess(botId, guildDiscordId);
+
+  try {
+    const channels = await loadGuildChannels(botId, guildDiscordId, { refresh });
+    return {
+      ok: true,
+      channels: channels.sendable,
+      permissionsChecked: channels.permissionsChecked,
+    };
+  } catch (error) {
+    return { ok: false, error: describeError(error, 'No se pudo cargar la lista de canales') };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Envío
+
+export interface SendEmbedResult extends EmbedActionResult {
+  channelId?: string;
+  messageId?: string;
+  url?: string;
+}
+
+/**
+ * Envía una plantilla a un canal como un mensaje nuevo. Una plantilla puede
+ * enviarse tantas veces y a tantos canales como se quiera; solo se recuerda el
+ * último envío para enlazarlo desde la lista.
+ */
+export async function sendEmbedTemplate(
+  botId: string,
+  guildDiscordId: string,
+  input: { templateId: string; channelId: string },
+): Promise<SendEmbedResult> {
   const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
 
+  if (!(await isModuleEnabled(botId, guildDiscordId, 'embeds'))) {
+    return { ok: false, error: MODULE_DISABLED };
+  }
+
+  const channelId = input.channelId.trim();
+  if (!isSnowflake(channelId)) {
+    return { ok: false, error: 'Elige un canal de destino válido' };
+  }
+
+  const template = await prisma.embedMessage.findFirst({
+    where: { id: input.templateId, botId, guildId: guild.id },
+    select: { id: true, json: true },
+  });
+  if (!template) {
+    return { ok: false, error: 'La plantilla ya no existe' };
+  }
+
+  const prepared = prepareEmbed(JSON.stringify(template.json ?? {}));
+  if (!prepared.ok) {
+    return { ok: false, error: prepared.error, issues: prepared.issues };
+  }
+
+  let message: ApiMessage;
+  try {
+    const { token } = await getBotCredentials(botId);
+    await assertChannelInGuild(
+      token,
+      guildDiscordId,
+      channelId,
+      await loadGuildChannels(botId, guildDiscordId),
+    );
+    message = await discordRequest<ApiMessage>(
+      token,
+      'POST',
+      `/channels/${channelId}/messages`,
+      buildEmbedMessagePayload(prepared.embed),
+    );
+  } catch (error) {
+    if (error instanceof DiscordApiError && error.status === 403) {
+      return {
+        ok: false,
+        error: 'El bot no puede escribir ni insertar enlaces en ese canal. Revisa sus permisos.',
+      };
+    }
+    if (error instanceof DiscordApiError && error.status === 404) {
+      return { ok: false, error: 'Ese canal ya no existe o el bot no tiene acceso' };
+    }
+    return { ok: false, error: lookupMessage(error, 'No se pudo enviar el embed') };
+  }
+
   await prisma.embedMessage.updateMany({
-    where: { id, botId, guildId: guild.id },
-    data: { hidden },
+    where: { id: template.id, botId, guildId: guild.id },
+    data: { channelId, messageId: message.id },
   });
 
   await recordAudit({
     userId: user.id,
     botId,
     guildId: guild.id,
-    action: hidden ? 'embed.hide' : 'embed.unhide',
-    target: id,
+    action: 'embed.send',
+    target: channelId,
+    after: { templateId: template.id, channelId, messageId: message.id },
   });
 
-  return { ok: true };
+  return {
+    ok: true,
+    channelId,
+    messageId: message.id,
+    url: messageUrl(guildDiscordId, channelId, message.id),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Edición de mensajes enviados
+
+export interface LoadMessageResult extends EmbedActionResult {
+  channelId?: string;
+  messageId?: string;
+  draft?: EmbedDraft;
+  url?: string;
+}
+
+/**
+ * Descarga un mensaje del servidor para editar su embed. Solo se aceptan
+ * mensajes del propio bot, que son los únicos que Discord le deja editar.
+ */
+export async function loadEmbedMessage(
+  botId: string,
+  guildDiscordId: string,
+  input: { reference: string; channelHint?: string | null },
+): Promise<LoadMessageResult> {
+  await requireGuildAccess(botId, guildDiscordId);
+
+  const reference = parseMessageReference(input.reference);
+  if (!reference) {
+    return {
+      ok: false,
+      error: 'Pega el ID numérico del mensaje (17 a 20 cifras) o el enlace al mensaje',
+    };
+  }
+
+  try {
+    const { userId } = await getBotCredentials(botId);
+    const hint = isSnowflake(input.channelHint) ? input.channelHint : null;
+    const found = await findGuildMessage(botId, guildDiscordId, reference, hint);
+
+    if (!isOwnMessage(found.message, userId)) {
+      return {
+        ok: false,
+        error:
+          'Ese mensaje no lo envió este bot. Discord solo permite editar los mensajes propios.',
+      };
+    }
+
+    const extraction = extractMessageEmbed(found.message);
+    if (!extraction.ok) {
+      return { ok: false, error: extraction.error };
+    }
+
+    return {
+      ok: true,
+      channelId: found.channelId,
+      messageId: found.message.id,
+      draft: extraction.draft,
+      url: messageUrl(guildDiscordId, found.channelId, found.message.id),
+    };
+  } catch (error) {
+    return { ok: false, error: lookupMessage(error, 'No se pudo cargar el mensaje') };
+  }
+}
+
+/** Sustituye el embed de un mensaje ya enviado por el bot, sin enviar uno nuevo. */
+export async function updateEmbedMessage(
+  botId: string,
+  guildDiscordId: string,
+  input: { channelId: string; messageId: string; raw: string },
+): Promise<SendEmbedResult> {
+  const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
+
+  if (!(await isModuleEnabled(botId, guildDiscordId, 'embeds'))) {
+    return { ok: false, error: MODULE_DISABLED };
+  }
+
+  if (!isSnowflake(input.channelId) || !isSnowflake(input.messageId)) {
+    return { ok: false, error: 'El mensaje indicado no es válido' };
+  }
+
+  const prepared = prepareEmbed(input.raw);
+  if (!prepared.ok) {
+    return { ok: false, error: prepared.error, issues: prepared.issues };
+  }
+
+  try {
+    const { token, userId } = await getBotCredentials(botId);
+    await assertChannelInGuild(
+      token,
+      guildDiscordId,
+      input.channelId,
+      await loadGuildChannels(botId, guildDiscordId),
+    );
+
+    const current = await fetchMessage(token, input.channelId, input.messageId);
+    if (!current) {
+      return { ok: false, error: 'El mensaje ya no existe en Discord' };
+    }
+    if (!isOwnMessage(current, userId)) {
+      return {
+        ok: false,
+        error:
+          'Ese mensaje no lo envió este bot. Discord solo permite editar los mensajes propios.',
+      };
+    }
+
+    await discordRequest<ApiMessage>(
+      token,
+      'PATCH',
+      `/channels/${input.channelId}/messages/${input.messageId}`,
+      buildEmbedMessagePayload(prepared.embed),
+    );
+  } catch (error) {
+    return { ok: false, error: lookupMessage(error, 'No se pudo actualizar el mensaje') };
+  }
+
+  await recordAudit({
+    userId: user.id,
+    botId,
+    guildId: guild.id,
+    action: 'embed.update',
+    target: input.messageId,
+    after: {
+      channelId: input.channelId,
+      messageId: input.messageId,
+      characters: prepared.characters,
+    },
+  });
+
+  return {
+    ok: true,
+    channelId: input.channelId,
+    messageId: input.messageId,
+    url: messageUrl(guildDiscordId, input.channelId, input.messageId),
+  };
 }
