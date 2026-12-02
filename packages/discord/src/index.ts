@@ -61,3 +61,7 @@ export { planRankChange, effectiveRank, validateRank } from './roles/ranks';
 export type { RankEntry, RankAssignment } from './roles/ranks';
 export { planBulkRole, chunkMembers } from './roles/bulk';
 export type { BulkRoleTarget, BulkMember, BulkRolePlan } from './roles/bulk';
+export { resolveTagName } from './content/tags';
+export type { TagLookupEntry } from './content/tags';
+export { resolveCardStyle, normalizeHex, opacityToAlpha, DEFAULT_CARD_STYLE } from './levels/style';
+export type { LevelCardStyle } from './levels/style';
