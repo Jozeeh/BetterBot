@@ -1,0 +1,52 @@
+'use server';
+
+const DISCORD_API = 'https://discord.com/api/v10';
+
+export interface BotValidationResult {
+  ok: boolean;
+  message: string;
+  name?: string;
+  inviteUrl?: string;
+}
+
+/**
+ * Valida un token de bot consultando la API de Discord antes de guardarlo.
+ * El token nunca se registra ni se devuelve en la respuesta.
+ */
+export async function validateBotToken(payload: {
+  token: string;
+  appId: string;
+}): Promise<BotValidationResult> {
+  const token = payload.token.trim();
+  const appId = payload.appId.trim();
+
+  if (!token || !appId) {
+    return { ok: false, message: 'Faltan credenciales del bot' };
+  }
+
+  try {
+    const response = await fetch(`${DISCORD_API}/users/@me`, {
+      headers: { Authorization: `Bot ${token}` },
+      cache: 'no-store',
+    });
+
+    if (!response.ok) {
+      return { ok: false, message: 'El token no es válido o ha sido revocado' };
+    }
+
+    const user = (await response.json()) as { id: string; username: string };
+
+    if (user.id !== appId) {
+      return { ok: false, message: 'El Application ID no coincide con el token' };
+    }
+
+    return {
+      ok: true,
+      message: 'Credenciales verificadas',
+      name: user.username,
+      inviteUrl: `https://discord.com/oauth2/authorize?client_id=${appId}&scope=bot%20applications.commands`,
+    };
+  } catch {
+    return { ok: false, message: 'No se pudo contactar con la API de Discord' };
+  }
+}

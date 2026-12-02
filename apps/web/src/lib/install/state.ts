@@ -30,15 +30,32 @@ export interface InstallState {
     email: string;
     username: string;
   };
+  passwordHash?: string;
+  totpRequested?: boolean;
   instance?: {
     name: string;
     url: string;
     timezone: string;
     mode: 'lite' | 'scale';
+    storage?: 'local' | 's3';
+    smtp?: {
+      host: string;
+      port: number;
+      user: string;
+      from: string;
+    };
   };
   integrations?: {
     twitch?: boolean;
     youtube?: boolean;
+  };
+  pendingSecrets?: {
+    twitchClientId?: string;
+    twitchClientSecret?: string;
+    youtubeApiKey?: string;
+    botToken?: string;
+    botPublicKey?: string;
+    botClientSecret?: string;
   };
   bot?: {
     name: string;
