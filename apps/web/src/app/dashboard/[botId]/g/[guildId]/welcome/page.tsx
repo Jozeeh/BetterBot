@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { GreetingForm } from './greeting-form';
+import { ModuleNotice } from '../module-notice';
 
 export default async function WelcomePage({
   params,
@@ -20,6 +21,12 @@ export default async function WelcomePage({
           Mensajes de entrada, salida y baneo de {guild.name}.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="welcome"
+      />
       <GreetingForm
         botId={botId}
         guildDiscordId={guildId}

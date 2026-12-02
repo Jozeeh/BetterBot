@@ -47,16 +47,14 @@ export async function saveGreetings(
     create: { botId, guildId: guild.id, ...data },
   });
 
-  const enabled = Boolean(welcomeChannel || farewellChannel);
-
+  // El estado activo del módulo solo se cambia desde la página de módulos.
   await prisma.moduleSetting.upsert({
     where: { guildId_module: { guildId: guild.id, module: 'welcome' } },
-    update: { enabled, config: { welcomeChannel, farewellChannel } as never },
+    update: { config: { welcomeChannel, farewellChannel } as never },
     create: {
       botId,
       guildId: guild.id,
       module: 'welcome',
-      enabled,
       config: { welcomeChannel, farewellChannel } as never,
     },
   });

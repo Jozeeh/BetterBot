@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { FeedsManager } from './feeds-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function FeedsPage({
   params,
@@ -29,6 +30,12 @@ export default async function FeedsPage({
           Anuncios con mención de rol y fuentes automáticas de {guild.name}.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="feeds"
+      />
       <FeedsManager botId={botId} guildDiscordId={guildId} feeds={feeds} autofeeds={autofeeds} />
     </main>
   );

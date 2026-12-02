@@ -3,6 +3,7 @@ import { Badge } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { tallyVotes } from '@betterbot/discord';
+import { ModuleNotice } from '../module-notice';
 
 function formatDate(value: Date): string {
   return new Intl.DateTimeFormat('es', {
@@ -46,6 +47,12 @@ export default async function PollsPage({
           Volver
         </Link>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="polls"
+      />
 
       {polls.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border-strong px-4 py-12 text-center text-sm text-text-secondary">

@@ -3,6 +3,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { invalidateModuleCache } from '@betterbot/db/modules';
 import { clampInt, intInRange, snowflakeOrNull } from '@/lib/forms';
 
 export interface LevelConfigInput {
@@ -53,6 +54,8 @@ export async function saveLevelConfig(
       config: config as never,
     },
   });
+
+  invalidateModuleCache(botId, guild.discordId);
 
   await prisma.levelReward.deleteMany({ where: { botId, guildId: guild.id } });
 

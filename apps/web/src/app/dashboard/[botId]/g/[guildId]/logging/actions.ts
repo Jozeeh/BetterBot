@@ -53,14 +53,14 @@ export async function saveLogConfig(
     create: { botId, guildId: guild.id, ...data },
   });
 
+  // El estado activo del módulo solo se cambia desde la página de módulos.
   await prisma.moduleSetting.upsert({
     where: { guildId_module: { guildId: guild.id, module: 'logging' } },
-    update: { enabled: mask > 0, config: { channelId: data.channelId } as never },
+    update: { config: { channelId: data.channelId } as never },
     create: {
       botId,
       guildId: guild.id,
       module: 'logging',
-      enabled: mask > 0,
       config: { channelId: data.channelId } as never,
     },
   });

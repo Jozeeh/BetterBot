@@ -47,12 +47,11 @@ export async function saveStarboard(
 
   await prisma.moduleSetting.upsert({
     where: { guildId_module: { guildId: guild.id, module: 'starboard' } },
-    update: { enabled: true, config: { channelId } as never },
+    update: { config: { channelId } as never },
     create: {
       botId,
       guildId: guild.id,
       module: 'starboard',
-      enabled: true,
       config: { channelId } as never,
     },
   });

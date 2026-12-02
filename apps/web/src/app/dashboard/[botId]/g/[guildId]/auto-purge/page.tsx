@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { AutopurgeManager, type AutopurgeEntry } from './autopurge-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function AutoPurgePage({
   params,
@@ -32,6 +33,12 @@ export default async function AutoPurgePage({
           Elimina mensajes automáticamente en los canales indicados de {guild.name}.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="auto-purge"
+      />
       <AutopurgeManager botId={botId} guildDiscordId={guildId} entries={entries} />
     </main>
   );

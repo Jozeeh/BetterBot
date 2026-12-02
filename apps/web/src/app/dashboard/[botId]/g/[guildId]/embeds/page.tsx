@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { EmbedsManager, type SavedEmbed } from './embeds-manager';
+import { ModuleNotice } from '../module-notice';
 
 interface StoredEmbed {
   title?: string;
@@ -50,6 +51,12 @@ export default async function EmbedsPage({
           publican en su canal en menos de un minuto; los retenidos se conservan como borrador.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="embeds"
+      />
       <EmbedsManager botId={botId} guildDiscordId={guildId} saved={saved} />
     </main>
   );

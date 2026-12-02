@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { VoiceBirthdayManager } from './voicelink-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function VoiceLinkPage({
   params,
@@ -30,6 +31,12 @@ export default async function VoiceLinkPage({
           Roles por canal de voz y aniversarios de {guild.name}.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="voicelink"
+      />
       <VoiceBirthdayManager
         botId={botId}
         guildDiscordId={guildId}

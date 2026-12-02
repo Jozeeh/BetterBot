@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { SuggestionsManager, type SuggestionEntry } from './suggestions-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function SuggestionsPage({
   params,
@@ -48,6 +49,12 @@ export default async function SuggestionsPage({
         <h1 className="text-xl font-semibold text-text-primary">Sugerencias</h1>
         <p className="mt-1 text-sm text-text-secondary">Buzón y decisiones de {guild.name}.</p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="suggestions"
+      />
       <SuggestionsManager
         botId={botId}
         guildDiscordId={guildId}

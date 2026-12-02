@@ -2,6 +2,7 @@ import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { LOG_EVENTS } from './events-meta';
 import { LogForm } from './log-form';
+import { ModuleNotice } from '../module-notice';
 
 export default async function LoggingPage({
   params,
@@ -27,6 +28,12 @@ export default async function LoggingPage({
           Eventos que se publican en los canales de {guild.name}.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="logging"
+      />
       <LogForm
         botId={botId}
         guildDiscordId={guildId}

@@ -34,12 +34,11 @@ export async function saveModerationSettings(
 
   await prisma.moduleSetting.upsert({
     where: { guildId_module: { guildId: guild.id, module: 'moderation' } },
-    update: { enabled: true, config: config as never },
+    update: { config: config as never },
     create: {
       botId,
       guildId: guild.id,
       module: 'moderation',
-      enabled: true,
       config: config as never,
     },
   });

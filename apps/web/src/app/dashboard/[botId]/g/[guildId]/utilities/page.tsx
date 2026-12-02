@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { UtilitiesManager } from './utilities-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function UtilitiesPage({
   params,
@@ -29,6 +30,12 @@ export default async function UtilitiesPage({
           Mensajes fijados y destacados de {guild.name}.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="utilities"
+      />
       <UtilitiesManager
         botId={botId}
         guildDiscordId={guildId}

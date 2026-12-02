@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { RanksManager, type RankRow } from './ranks-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function RanksPage({
   params,
@@ -26,6 +27,12 @@ export default async function RanksPage({
           Rangos de {guild.name}. El más alto reemplaza a los inferiores al asignarse.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="ranks"
+      />
       <RanksManager botId={botId} guildDiscordId={guildId} ranks={rows} />
     </main>
   );

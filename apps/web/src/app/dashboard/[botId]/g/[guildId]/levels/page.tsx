@@ -2,6 +2,7 @@ import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { LevelForm } from './level-form';
 import { LevelCardManager, type CardRow } from './level-card-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function LevelsPage({
   params,
@@ -44,6 +45,12 @@ export default async function LevelsPage({
           Experiencia y recompensas de {guild.name}. Miembros con progreso: {totalUsers}.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="levels"
+      />
       <LevelForm
         botId={botId}
         guildDiscordId={guildId}

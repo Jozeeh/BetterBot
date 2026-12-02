@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { invalidateModuleCache } from '@betterbot/db/modules';
 import { SetupForm } from './setup-form';
 
 function normalizeChannel(value: FormDataEntryValue | null): string | null {
@@ -87,6 +88,8 @@ export default async function SetupPage({
         },
       });
     }
+
+    invalidateModuleCache(botId, guild.discordId);
 
     await recordAudit({
       userId: user.id,

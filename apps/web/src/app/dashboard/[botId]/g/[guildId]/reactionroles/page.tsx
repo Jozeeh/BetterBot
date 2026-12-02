@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { ReactionRolesManager, type ReactionMessageEntry } from './reactionroles-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function ReactionRolesPage({
   params,
@@ -34,6 +35,12 @@ export default async function ReactionRolesPage({
           su canal en menos de un minuto y añade las reacciones.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="reactionroles"
+      />
       <ReactionRolesManager botId={botId} guildDiscordId={guildId} messages={messages} />
     </main>
   );

@@ -4,6 +4,7 @@ import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { isPunishmentType, type Punishment } from '@betterbot/discord';
 import { AutomodForm, type AutomodRuleState } from './automod-form';
 import { AutomodChannelsForm } from './automod-channels-form';
+import { ModuleNotice } from '../module-notice';
 
 export default async function AutomodPage({
   params,
@@ -55,6 +56,12 @@ export default async function AutomodPage({
       <p className="mb-6 text-sm text-text-secondary">
         Reglas automáticas de moderación para {guild.name}.
       </p>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="automod"
+      />
       <AutomodChannelsForm
         botId={botId}
         guildDiscordId={guildId}

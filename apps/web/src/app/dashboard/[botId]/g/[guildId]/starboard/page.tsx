@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { StarboardForm } from './starboard-form';
+import { ModuleNotice } from '../module-notice';
 
 export default async function StarboardPage({
   params,
@@ -21,6 +22,12 @@ export default async function StarboardPage({
         <h1 className="text-xl font-semibold text-text-primary">Starboard</h1>
         <p className="mt-1 text-sm text-text-secondary">Mensajes destacados de {guild.name}.</p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="starboard"
+      />
       <StarboardForm
         botId={botId}
         guildDiscordId={guildId}

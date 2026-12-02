@@ -3,6 +3,7 @@ import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { TagsManager, type TagEntry, type TriggerEntry } from './tags-manager';
 import { TagAliasesManager, type AliasRow } from './tag-aliases-manager';
 import { TagSharingManager, type ShareRow } from './tag-sharing-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function TagsPage({
   params,
@@ -57,6 +58,7 @@ export default async function TagsPage({
           Comandos personalizados y respuestas automáticas de {guild.name}.
         </p>
       </header>
+      <ModuleNotice botId={botId} guildDiscordId={guildId} guildRecordId={guild.id} module="tags" />
 
       <TagsManager
         botId={botId}

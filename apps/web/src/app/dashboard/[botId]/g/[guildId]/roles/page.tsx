@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { AutorolesManager } from './autoroles-manager';
+import { ModuleNotice } from '../module-notice';
 
 export default async function RolesPage({
   params,
@@ -29,6 +30,12 @@ export default async function RolesPage({
           Autoroles y roles programados para {guild.name}.
         </p>
       </header>
+      <ModuleNotice
+        botId={botId}
+        guildDiscordId={guildId}
+        guildRecordId={guild.id}
+        module="roles"
+      />
       <AutorolesManager
         botId={botId}
         guildDiscordId={guildId}
