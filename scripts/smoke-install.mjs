@@ -205,6 +205,20 @@ async function main() {
       `status=${res.status}`,
     );
 
+    res = await fetch(`${base}/dashboard/bots/new`, { headers: { cookie }, redirect: 'manual' });
+    const newBotHtml = res.status === 200 ? await res.text() : '';
+    record(
+      'carga el formulario de alta de bot',
+      res.status === 200 && newBotHtml.includes('Añadir bot'),
+      `status=${res.status}`,
+    );
+
+    res = await fetch(`${base}/dashboard/bot-inexistente`, {
+      headers: { cookie },
+      redirect: 'manual',
+    });
+    record('devuelve 404 para un bot inexistente', res.status === 404, `status=${res.status}`);
+
     const badForm = new FormData();
     badForm.set(`$ACTION_ID_${loginAction}`, '');
     badForm.set('email', 'admin@betterbot.local');

@@ -68,6 +68,12 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
             <Badge>{bot._count.triggers} triggers</Badge>
           </div>
         </div>
+        <Link
+          href={`/dashboard/${bot.id}/commands`}
+          className="inline-flex h-9 shrink-0 items-center rounded-md border border-border-strong px-3 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+        >
+          Comandos
+        </Link>
       </header>
 
       <section className="mb-8">
@@ -79,16 +85,18 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
             {bot.guilds.map((guild) => (
-              <li
-                key={guild.id}
-                className="flex items-center gap-3 rounded-md border border-border-subtle bg-surface-raised px-3 py-2.5"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-overlay text-xs font-medium text-text-secondary">
-                  {guild.name.slice(0, 2).toUpperCase()}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
-                  {guild.name}
-                </span>
+              <li key={guild.id}>
+                <Link
+                  href={`/dashboard/${bot.id}/g/${guild.discordId}`}
+                  className="flex items-center gap-3 rounded-md border border-border-subtle bg-surface-raised px-3 py-2.5 transition-colors hover:border-border-strong"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-overlay text-xs font-medium text-text-secondary">
+                    {guild.name.slice(0, 2).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
+                    {guild.name}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -96,16 +104,17 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-medium text-text-primary">Módulos</h2>
+        <h2 className="mb-1 text-sm font-medium text-text-primary">Módulos</h2>
+        <p className="mb-3 text-xs text-text-muted">
+          Los módulos se configuran por servidor. Selecciona un servidor para ajustarlos.
+        </p>
         <ul className="grid gap-2 sm:grid-cols-3">
           {modules.map((module) => (
-            <li key={module.key}>
-              <Link
-                href={`/dashboard/${bot.id}/${module.key}`}
-                className="block rounded-md border border-border-subtle bg-surface-raised px-3 py-3 text-sm text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
-              >
-                {module.label}
-              </Link>
+            <li
+              key={module.key}
+              className="rounded-md border border-border-subtle bg-surface-raised px-3 py-3 text-sm text-text-secondary"
+            >
+              {module.label}
             </li>
           ))}
         </ul>
