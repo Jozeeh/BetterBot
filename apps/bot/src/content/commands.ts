@@ -1,0 +1,199 @@
+import {
+  EmbedBuilder,
+  SlashCommandBuilder,
+  type ChatInputCommandInteraction,
+  type RESTPostAPIChatInputApplicationCommandsJSONBody,
+} from 'discord.js';
+import { DiscordLimits } from '@betterbot/discord';
+import { prisma } from '@betterbot/db/client';
+
+async function guildRecordId(botId: string, discordId: string): Promise<string | null> {
+  const guild = await prisma.guild.findFirst({
+    where: { botId, discordId },
+    select: { id: true },
+  });
+  return guild?.id ?? null;
+}
+
+async function reply(interaction: ChatInputCommandInteraction, content: string): Promise<void> {
+  await interaction.reply({ content, ephemeral: true });
+}
+
+export function contentCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
+  const tag = new SlashCommandBuilder()
+    .setName('tag')
+    .setDescription('Gestiona los tags del servidor')
+    .addSubcommand((sub) => sub.setName('listar').setDescription('Muestra los tags disponibles'))
+    .addSubcommand((sub) =>
+      sub
+        .setName('ver')
+        .setDescription('Muestra el contenido de un tag')
+        .addStringOption((option) =>
+          option.setName('nombre').setDescription('Nombre del tag').setRequired(true),
+        ),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('crear')
+        .setDescription('Crea un tag')
+        .addStringOption((option) =>
+          option.setName('nombre').setDescription('Nombre del tag').setRequired(true),
+        )
+        .addStringOption((option) =>
+          option.setName('contenido').setDescription('Contenido').setRequired(true),
+        ),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('borrar')
+        .setDescription('Elimina un tag')
+        .addStringOption((option) =>
+          option.setName('nombre').setDescription('Nombre del tag').setRequired(true),
+        ),
+    )
+    .toJSON();
+
+  const embed = new SlashCommandBuilder()
+    .setName('embed')
+    .setDescription('Crea un embed en el canal actual')
+    .addStringOption((option) =>
+      option.setName('titulo').setDescription('Título del embed').setRequired(true),
+    )
+    .addStringOption((option) =>
+      option.setName('descripcion').setDescription('Descripción del embed').setRequired(true),
+    )
+    .addStringOption((option) =>
+      option.setName('color').setDescription('Color en hexadecimal, por ejemplo FF0000'),
+    )
+    .setDefaultMemberPermissions(0n)
+    .toJSON();
+
+  return [tag, embed];
+}
+
+export async function runContentCommand(
+  botId: string,
+  interaction: ChatInputCommandInteraction,
+): Promise<boolean> {
+  const name = interaction.commandName;
+
+  if (name !== 'tag' && name !== 'embed') {
+    return false;
+  }
+
+  if (!interaction.guildId) {
+    await reply(interaction, 'Este comando solo funciona en servidores.');
+    return true;
+  }
+
+  const recordId = await guildRecordId(botId, interaction.guildId);
+  if (!recordId) {
+    await reply(interaction, 'Este servidor todavía no está registrado.');
+    return true;
+  }
+
+  if (name === 'embed') {
+    const title = interaction.options.getString('titulo', true).slice(0, DiscordLimits.embedTitle);
+    const description = interaction.options
+      .getString('descripcion', true)
+      .slice(0, DiscordLimits.embedDescription);
+    const colorInput = interaction.options.getString('color') ?? '5865f2';
+    const color = /^[0-9a-f]{6}$/i.test(colorInput) ? Number.parseInt(colorInput, 16) : 0x5865f2;
+
+    const channel = interaction.channel;
+    if (!channel || !channel.isTextBased() || !('send' in channel)) {
+      await reply(interaction, 'Este canal no admite embeds.');
+      return true;
+    }
+
+    const message = await channel.send({
+      embeds: [new EmbedBuilder().setTitle(title).setDescription(description).setColor(color)],
+    });
+
+    if (message) {
+      await prisma.embedMessage.create({
+        data: {
+          botId,
+          guildId: recordId,
+          channelId: message.channelId,
+          messageId: message.id,
+          json: { title, description, color } as never,
+        },
+      });
+    }
+
+    await reply(interaction, 'Embed enviado.');
+    return true;
+  }
+
+  const sub = interaction.options.getSubcommand(true);
+
+  if (sub === 'listar') {
+    const tags = await prisma.tag.findMany({
+      where: { botId, guildId: recordId },
+      select: { name: true },
+      orderBy: { name: 'asc' },
+      take: 50,
+    });
+    await reply(
+      interaction,
+      tags.length === 0 ? 'No hay tags creados.' : `Tags: ${tags.map((t) => t.name).join(', ')}`,
+    );
+    return true;
+  }
+
+  const tagName = interaction.options.getString('nombre', true).trim().toLowerCase();
+
+  if (sub === 'ver') {
+    const tag = await prisma.tag.findFirst({
+      where: { botId, guildId: recordId, name: tagName },
+    });
+    if (!tag) {
+      await reply(interaction, 'Ese tag no existe.');
+      return true;
+    }
+
+    await prisma.tag.update({ where: { id: tag.id }, data: { uses: { increment: 1 } } });
+    await interaction.reply({ content: tag.content.slice(0, DiscordLimits.messageContent) });
+    return true;
+  }
+
+  if (sub === 'crear') {
+    const content = interaction.options.getString('contenido', true);
+    if (content.length > DiscordLimits.tagContent) {
+      await reply(
+        interaction,
+        `El contenido supera el máximo de ${DiscordLimits.tagContent} caracteres.`,
+      );
+      return true;
+    }
+
+    const existing = await prisma.tag.findFirst({
+      where: { botId, guildId: recordId, name: tagName },
+    });
+    if (existing) {
+      await reply(interaction, 'Ya existe un tag con ese nombre.');
+      return true;
+    }
+
+    await prisma.tag.create({
+      data: {
+        botId,
+        guildId: recordId,
+        name: tagName,
+        content,
+      },
+    });
+    await reply(interaction, `Tag \`${tagName}\` creado.`);
+    return true;
+  }
+
+  const removed = await prisma.tag.deleteMany({
+    where: { botId, guildId: recordId, name: tagName },
+  });
+  await reply(
+    interaction,
+    removed.count > 0 ? `Tag \`${tagName}\` eliminado.` : 'Ese tag no existe.',
+  );
+  return true;
+}
