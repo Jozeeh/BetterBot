@@ -6,6 +6,7 @@ import {
 } from 'discord.js';
 import { DiscordLimits } from '@betterbot/discord';
 import { runTag, createContext } from '@betterbot/tagscript';
+import { resolveTagName } from '@betterbot/discord';
 import { prisma } from '@betterbot/db/client';
 
 async function guildRecordId(botId: string, discordId: string): Promise<string | null> {
@@ -18,6 +19,65 @@ async function guildRecordId(botId: string, discordId: string): Promise<string |
 
 async function reply(interaction: ChatInputCommandInteraction, content: string): Promise<void> {
   await interaction.reply({ content, ephemeral: true });
+}
+
+/**
+ * Busca un tag por nombre o por alias. Carga los nombres y alias del servidor y
+ * delega la decisión en `resolveTagName`, que prioriza el nombre del tag.
+ */
+async function resolveTag(
+  guildRecordId: string,
+  requested: string,
+): Promise<{
+  tag: {
+    id: string;
+    name: string;
+    content: string;
+    uses: number;
+    modOnly: boolean;
+    nsfw: boolean;
+  };
+  viaAlias: boolean;
+} | null> {
+  const tags = await prisma.tag.findMany({
+    where: { guildId: guildRecordId },
+    select: {
+      id: true,
+      name: true,
+      content: true,
+      uses: true,
+      modOnly: true,
+      nsfw: true,
+      aliases: { select: { name: true } },
+    },
+  });
+
+  const lookup = tags.map((tag) => ({
+    name: tag.name,
+    aliases: tag.aliases.map((alias) => alias.name),
+  }));
+
+  const resolved = resolveTagName(requested, lookup);
+  if (!resolved) {
+    return null;
+  }
+
+  const match = tags.find((tag) => tag.name === resolved.tagName);
+  if (!match) {
+    return null;
+  }
+
+  return {
+    tag: {
+      id: match.id,
+      name: match.name,
+      content: match.content,
+      uses: match.uses,
+      modOnly: match.modOnly,
+      nsfw: match.nsfw,
+    },
+    viaAlias: resolved.viaAlias,
+  };
 }
 
 export function contentCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
@@ -149,13 +209,13 @@ export async function runContentCommand(
   const tagName = interaction.options.getString('nombre', true).trim().toLowerCase();
 
   if (sub === 'ver') {
-    const tag = await prisma.tag.findFirst({
-      where: { botId, guildId: recordId, name: tagName },
-    });
-    if (!tag) {
+    const resolved = await resolveTag(recordId, tagName);
+    if (!resolved) {
       await reply(interaction, 'Ese tag no existe.');
       return true;
     }
+
+    const tag = resolved.tag;
 
     await prisma.tag.update({ where: { id: tag.id }, data: { uses: { increment: 1 } } });
 
@@ -220,12 +280,19 @@ export async function runContentCommand(
     return true;
   }
 
-  const removed = await prisma.tag.deleteMany({
-    where: { botId, guildId: recordId, name: tagName },
-  });
+  const target = await resolveTag(recordId, tagName);
+  if (!target) {
+    await reply(interaction, 'Ese tag no existe.');
+    return true;
+  }
+
+  await prisma.tag.delete({ where: { id: target.tag.id } });
+
   await reply(
     interaction,
-    removed.count > 0 ? `Tag \`${tagName}\` eliminado.` : 'Ese tag no existe.',
+    target.viaAlias
+      ? `Tag \`${target.tag.name}\` eliminado (resuelto desde el alias \`${tagName}\`).`
+      : `Tag \`${tagName}\` eliminado.`,
   );
   return true;
 }
