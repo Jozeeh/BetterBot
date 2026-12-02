@@ -60,7 +60,11 @@ async function applySchema(
   provider: 'postgresql' | 'mysql' | 'sqlite',
 ): Promise<void> {
   const { provisionDatabase } = await import('./provision');
-  const result = await provisionDatabase({ provider, url: databaseUrl });
+
+  // Si la plataforma ya define la conexión, se usa esa: es la que el proceso
+  // tiene disponible y la misma que quedará en el archivo de entorno.
+  const url = platformSetting('DATABASE_URL', databaseUrl);
+  const result = await provisionDatabase({ provider, url });
 
   if (result.code !== 0) {
     throw new Error(
@@ -117,7 +121,13 @@ export async function runInstallation(): Promise<InstallResult> {
   // cliente anterior para que las siguientes consultas usen la base definitiva.
   await resetPrismaClient();
 
-  await applySchema(state.database.url, state.database.provider);
+  await applySchema(
+    state.database.url,
+    platformSetting('DATABASE_PROVIDER', state.database.provider) as
+      | 'postgresql'
+      | 'mysql'
+      | 'sqlite',
+  );
 
   const user = await prisma.user.create({
     data: {
