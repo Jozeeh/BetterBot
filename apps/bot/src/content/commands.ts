@@ -1,5 +1,6 @@
 import {
   EmbedBuilder,
+  PermissionFlagsBits,
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
@@ -9,6 +10,7 @@ import { runTag, createContext } from '@betterbot/tagscript';
 import { resolveTagName } from '@betterbot/discord';
 import { generatePublicId, shareUrl } from '@betterbot/core';
 import { prisma } from '@betterbot/db/client';
+import { TAG_MANAGE_SUBCOMMANDS, tagDeniedReason } from './tag-policy';
 
 async function guildRecordId(botId: string, discordId: string): Promise<string | null> {
   const guild = await prisma.guild.findFirst({
@@ -224,9 +226,12 @@ export async function runContentCommand(
   }
 
   const sub = interaction.options.getSubcommand(true);
+  const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages) ?? false;
 
-  const innerArgs = interaction.options.getString('nombre', true);
-  const innerMessage = interaction.options.getString('nombre', true);
+  if (TAG_MANAGE_SUBCOMMANDS.has(sub) && !canManage) {
+    await reply(interaction, 'Necesitas el permiso de gestionar mensajes para hacer eso.');
+    return true;
+  }
 
   if (sub === 'listar') {
     const tags = await prisma.tag.findMany({
@@ -252,14 +257,23 @@ export async function runContentCommand(
     }
 
     const tag = resolved.tag;
+    const channel = interaction.channel;
+    const denied = tagDeniedReason(tag, {
+      canManage,
+      nsfwChannel: Boolean(channel && 'nsfw' in channel && channel.nsfw),
+    });
+    if (denied) {
+      await reply(interaction, denied);
+      return true;
+    }
 
     await prisma.tag.update({ where: { id: tag.id }, data: { uses: { increment: 1 } } });
 
     const result = runTag(
       tag.content,
       createContext({
-        args: innerArgs,
-        message: innerMessage,
+        args: tagName,
+        message: tagName,
         uses: tag.uses + 1,
         userId: interaction.user.id,
         userName: interaction.user.username,
@@ -288,6 +302,10 @@ export async function runContentCommand(
 
   if (sub === 'crear') {
     const content = interaction.options.getString('contenido', true);
+    if (!/^[a-z0-9_-]{1,32}$/.test(tagName)) {
+      await reply(interaction, 'El nombre debe usar letras, números, guion o guion bajo.');
+      return true;
+    }
     if (content.length > DiscordLimits.tagContent) {
       await reply(
         interaction,
