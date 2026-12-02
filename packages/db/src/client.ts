@@ -1,15 +1,41 @@
 import { PrismaClient as PostgresClient } from '../generated/postgresql/index';
 import { PrismaClient as MysqlClient } from '../generated/mysql/index';
 import { PrismaClient as SqliteClient } from '../generated/sqlite/index';
-import { isAbsolute, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import { loadRuntimeEnv, reloadRuntimeEnv } from './env';
+
 export type PrismaClient = InstanceType<typeof PostgresClient>;
 export type DatabaseProvider = 'postgresql' | 'mysql' | 'sqlite';
 
+let cachedRoot: string | null = null;
+
+function workspaceRoot(): string {
+  if (cachedRoot) {
+    return cachedRoot;
+  }
+
+  let current = process.cwd();
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (existsSync(resolve(current, 'pnpm-workspace.yaml'))) {
+      cachedRoot = current;
+      return current;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      break;
+    }
+    current = parent;
+  }
+
+  cachedRoot = process.cwd();
+  return cachedRoot;
+}
+
 /**
  * Prisma resuelve las rutas relativas de SQLite respecto al cliente generado.
- * Se convierten a absolutas para que el archivo sea el mismo para todos los
- * procesos (web, bot y worker) sin depender del directorio de ejecución.
+ * Se convierten a absolutas y relativas a la raíz del monorepo para que el
+ * archivo sea el mismo para todos los procesos (web, bot y worker).
  */
 export function normalizeDatabaseUrl(provider: DatabaseProvider, url: string): string {
   if (provider !== 'sqlite' || !url.startsWith('file:')) {
@@ -20,7 +46,7 @@ export function normalizeDatabaseUrl(provider: DatabaseProvider, url: string): s
   if (isAbsolute(path)) {
     return url;
   }
-  return `file:${resolve(process.cwd(), path)}`;
+  return `file:${resolve(workspaceRoot(), path)}`;
 }
 
 function resolveProvider(): DatabaseProvider {

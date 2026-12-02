@@ -48,7 +48,10 @@ export function calculatePermissions(bits: bigint[] = DEFAULT_PERMISSIONS): stri
   return combined.toString();
 }
 
-export function buildInviteUrl(clientId: string, permissions: bigint[] = DEFAULT_PERMISSIONS): string {
+export function buildInviteUrl(
+  clientId: string,
+  permissions: bigint[] = DEFAULT_PERMISSIONS,
+): string {
   const params = new URLSearchParams({
     client_id: clientId,
     scope: 'bot applications.commands',

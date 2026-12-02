@@ -1,0 +1,23 @@
+{
+  "name": "@betterbot/bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc --noEmit",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@betterbot/core": "workspace:*",
+    "@betterbot/db": "workspace:*",
+    "@betterbot/discord": "workspace:*",
+    "discord.js": "14.28.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
