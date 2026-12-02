@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { LevelForm } from './level-form';
+import { LevelCardManager, type CardRow } from './level-card-manager';
 
 export default async function LevelsPage({
   params,
@@ -10,7 +11,7 @@ export default async function LevelsPage({
   const { botId, guildId } = await params;
   const { guild } = await requireGuildAccess(botId, guildId);
 
-  const [setting, rewards, totalUsers] = await Promise.all([
+  const [setting, rewards, totalUsers, cardRecords] = await Promise.all([
     prisma.moduleSetting.findUnique({
       where: { guildId_module: { guildId: guild.id, module: 'levels' } },
     }),
@@ -19,6 +20,12 @@ export default async function LevelsPage({
       orderBy: { level: 'asc' },
     }),
     prisma.levelUser.count({ where: { botId, guildId: guild.id } }),
+    prisma.levelCard.findMany({
+      where: { botId, guildId: guild.id },
+      select: { id: true, userId: true, background: true, color: true, opacity: true },
+      orderBy: { updatedAt: 'desc' },
+      take: 50,
+    }),
   ]);
 
   const config = (setting?.config ?? {}) as {
@@ -26,6 +33,8 @@ export default async function LevelsPage({
     xpMax?: number;
     channelId?: string | null;
   };
+
+  const cards: CardRow[] = cardRecords;
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">
@@ -46,6 +55,8 @@ export default async function LevelsPage({
           rewards: rewards.map((reward) => ({ level: reward.level, roleId: reward.roleId })),
         }}
       />
+
+      <LevelCardManager botId={botId} guildDiscordId={guildId} cards={cards} />
     </main>
   );
 }
