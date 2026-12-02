@@ -11,6 +11,33 @@ Plataforma autoalojada para gestionar bots de Discord desde una interfaz web. Un
 - **Sin dependencia de servicios externos**: funciona por completo en tu propio servidor.
 - **Moderación, roles, registros, automatización y utilidades**: todos los módulos disponibles sin restricciones.
 
+## Módulos
+
+| Módulo          | Qué incluye                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| Automod         | 9 reglas con castigos combinables, listas de enlaces y palabras, canal trampa y canal solo multimedia |
+| Moderación      | Ban, kick, timeout, warns, purge y historial de casos con filtros                                     |
+| Auto-purge      | Borrado periódico por canal y tipo de mensaje                                                         |
+| Roles           | Autoroles, roles pegados al volver, roles programados y roles temporales                              |
+| Reaction roles  | 8 tipos de comportamiento, hasta 20 pares por mensaje y reparto automático                            |
+| Tags            | Comandos personalizados con TagScript, validación y vista previa                                      |
+| Triggers        | Respuestas automáticas por patrón, incluyendo expresiones regulares                                   |
+| Embeds          | Creación de embeds desde comando o panel                                                              |
+| Bienvenidas     | Mensajes de entrada, salida, baneo y privado con variables                                            |
+| Registros       | 21 eventos con canales separados por categoría                                                        |
+| Niveles         | XP por mensaje, tarjetas renderizadas, recompensas por rol y leaderboard                              |
+| Sugerencias     | Buzón, votos, anonimato y decisiones con motivo                                                       |
+| Starboard       | Mensajes destacados por reacciones con umbral configurable                                            |
+| Feeds           | Anuncios con mención temporal de rol y fuentes RSS, Reddit, YouTube y Twitch                          |
+| Utilidades      | Mensajes fijados, destacados por palabra, encuestas, sorteos y recordatorios                          |
+| Personalización | Nombre, descripción, avatar y banner por bot                                                          |
+
+## Comandos
+
+El bot implementa 24 comandos de barra: `help`, `ping`, `config`, `prefix`, `log`, `ban`, `kick`, `timeout`, `warn`, `warns`, `purge`, `tag`, `embed`, `suggest`, `poll`, `giveaway`, `reminder`, `rank`, `leaderboard`, `level`, `autorole`, `timedrole` y `temprole`.
+
+La cobertura está verificada por pruebas: el registro en Discord coincide exactamente con el catálogo de comandos marcados como implementados.
+
 ## Requisitos
 
 - Node.js 22 o superior
@@ -133,6 +160,8 @@ apps/
 packages/
   core/         Lógica de dominio compartida
   db/           Esquema de Prisma y acceso a datos
+  discord/      Permisos, límites, automod y roles
+  tagscript/    Motor de TagScript con parser y bloques
   i18n/         Traducciones
   ui/           Componentes de interfaz
 ```
