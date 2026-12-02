@@ -60,6 +60,12 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
             Comandos
           </Link>
           <Link
+            href={`/dashboard/${bot.id}/weblogs`}
+            className="inline-flex h-9 items-center rounded-md border border-border-strong px-3 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+          >
+            Weblogs
+          </Link>
+          <Link
             href={`/dashboard/${bot.id}/personalize`}
             className="inline-flex h-9 items-center rounded-md border border-border-strong px-3 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
           >
