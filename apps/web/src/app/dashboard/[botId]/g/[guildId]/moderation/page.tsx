@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Badge } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
+import { ModerationSettingsForm } from './moderation-settings-form';
 
 const ACTION_LABELS: Record<string, string> = {
   ban: 'Baneo',
@@ -53,7 +54,7 @@ export default async function ModerationPage({
     ...(actionFilter ? { action: actionFilter } : {}),
   };
 
-  const [cases, total, warnings, actions] = await Promise.all([
+  const [cases, total, warnings, actions, moderationConfig, modlog] = await Promise.all([
     prisma.modCase.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -67,7 +68,19 @@ export default async function ModerationPage({
       select: { action: true },
       distinct: ['action'],
     }),
+    prisma.moduleSetting.findUnique({
+      where: { guildId_module: { guildId: guild.id, module: 'moderation' } },
+    }),
+    prisma.modLog.findFirst({
+      where: { botId, guildId: guild.id },
+      orderBy: { createdAt: 'asc' },
+    }),
   ]);
+
+  const settings = (moderationConfig?.config ?? {}) as {
+    reportChannelId?: string | null;
+    warnThreshold?: number;
+  };
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const base = `/dashboard/${botId}/g/${guildId}/moderation`;
@@ -78,6 +91,18 @@ export default async function ModerationPage({
         <h1 className="text-xl font-semibold text-text-primary">Moderación</h1>
         <p className="mt-1 text-sm text-text-secondary">Historial de sanciones de {guild.name}.</p>
       </header>
+
+      <div className="mb-6">
+        <ModerationSettingsForm
+          botId={botId}
+          guildDiscordId={guildId}
+          initial={{
+            reportChannelId: settings.reportChannelId ?? '',
+            modlogChannelId: modlog?.channelId ?? '',
+            warnThreshold: settings.warnThreshold ?? 0,
+          }}
+        />
+      </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-border-subtle bg-surface-raised px-4 py-3">
