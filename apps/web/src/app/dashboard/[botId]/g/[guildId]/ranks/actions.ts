@@ -31,10 +31,13 @@ export async function saveRank(
   const name = input.name.trim().toLowerCase();
 
   if (input.id) {
-    await prisma.rank.update({
-      where: { id: input.id },
+    const updated = await prisma.rank.updateMany({
+      where: { id: input.id, botId, guildId: guild.id },
       data: { name, roleId: input.roleId.trim(), position: input.position },
     });
+    if (updated.count === 0) {
+      return { ok: false, error: 'El rango no existe en este servidor' };
+    }
   } else {
     await prisma.rank.create({
       data: {
