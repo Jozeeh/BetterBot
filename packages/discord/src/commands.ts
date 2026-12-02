@@ -32,8 +32,18 @@ export interface CommandDefinition {
  * módulo de configuración de comandos y el bot para registrarlos en Discord.
  */
 export const commands: CommandDefinition[] = [
-  { name: 'help', description: 'Muestra la lista de comandos disponibles', category: 'info', implemented: true },
-  { name: 'ping', description: 'Comprueba la latencia del bot', category: 'info', implemented: true },
+  {
+    name: 'help',
+    description: 'Muestra la lista de comandos disponibles',
+    category: 'info',
+    implemented: true,
+  },
+  {
+    name: 'ping',
+    description: 'Comprueba la latencia del bot',
+    category: 'info',
+    implemented: true,
+  },
   {
     name: 'config',
     description: 'Consulta la configuración del servidor',

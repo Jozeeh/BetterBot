@@ -108,7 +108,9 @@ export function registeredCommands(): RESTPostAPIChatInputApplicationCommandsJSO
     .map((command) => {
       const handler = handlers[command.name];
       if (!handler) {
-        throw new Error(`El comando ${command.name} está marcado como implementado pero no tiene manejador`);
+        throw new Error(
+          `El comando ${command.name} está marcado como implementado pero no tiene manejador`,
+        );
       }
       return handler.data;
     });

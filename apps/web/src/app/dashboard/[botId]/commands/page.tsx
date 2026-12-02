@@ -23,9 +23,7 @@ export default async function CommandsPage({ params }: { params: Promise<{ botId
 
   const grouped = commandsByCategory();
   const total = [...grouped.values()].reduce((sum, list) => sum + list.length, 0);
-  const implemented = [...grouped.values()]
-    .flat()
-    .filter((command) => command.implemented).length;
+  const implemented = [...grouped.values()].flat().filter((command) => command.implemented).length;
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
@@ -56,10 +54,7 @@ export default async function CommandsPage({ params }: { params: Promise<{ botId
             </h2>
             <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-surface-raised">
               {list.map((command) => (
-                <li
-                  key={command.name}
-                  className="flex items-start justify-between gap-4 px-4 py-3"
-                >
+                <li key={command.name} className="flex items-start justify-between gap-4 px-4 py-3">
                   <div className="min-w-0">
                     <p className="font-mono text-sm text-text-primary">/{command.name}</p>
                     <p className="mt-0.5 text-xs text-text-secondary">{command.description}</p>
