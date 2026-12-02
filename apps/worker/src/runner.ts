@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '@betterbot/db/client';
-import { getHandler } from './jobs/index';
+import { getHandler, rescheduleRecurring } from './jobs/index';
 import { logger } from './logger';
 
 const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
@@ -111,6 +111,7 @@ export class JobRunner {
         where: { id },
         data: { completedAt: new Date(), lockedAt: null, lockedBy: null },
       });
+      await rescheduleRecurring();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const nextAttempt = attempts + 1;
