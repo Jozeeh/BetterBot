@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
+import { isAlwaysEnabled, isGuildModuleKey } from '@betterbot/db/modules';
 import { requireBotAccess } from '@/lib/auth/bot-access';
+import { guildModules } from '@/app/dashboard/modules';
 
 export default async function GuildPage({
   params,
@@ -24,46 +26,20 @@ export default async function GuildPage({
     notFound();
   }
 
-  const enabledModules = guild.moduleSettings.filter((setting) => setting.enabled);
   const prefixes: string[] = guild.guildConfig ? JSON.parse(guild.guildConfig.prefixes) : [];
 
-  const modules = [
-    { key: 'logging', label: 'Registros' },
-    { key: 'automod', label: 'Automod' },
-    { key: 'moderation', label: 'Moderación' },
-    { key: 'auto-purge', label: 'Auto-purge' },
-    { key: 'reactionroles', label: 'Reaction roles' },
-    { key: 'tags', label: 'Tags' },
-    { key: 'welcome', label: 'Bienvenidas' },
-    { key: 'levels', label: 'Niveles' },
-    { key: 'suggestions', label: 'Sugerencias' },
-    { key: 'starboard', label: 'Starboard' },
-    { key: 'utilities', label: 'Utilidades' },
-    { key: 'voicelink', label: 'Voz y cumpleaños' },
-    { key: 'polls', label: 'Encuestas' },
-    { key: 'ranks', label: 'Rangos' },
-    { key: 'embeds', label: 'Embeds' },
-  ];
-
-  const moduleLinks: Record<string, string> = {
-    automod: `/dashboard/${botId}/g/${guildId}/automod`,
-    moderation: `/dashboard/${botId}/g/${guildId}/moderation`,
-    'auto-purge': `/dashboard/${botId}/g/${guildId}/auto-purge`,
-    roles: `/dashboard/${botId}/g/${guildId}/roles`,
-    reactionroles: `/dashboard/${botId}/g/${guildId}/reactionroles`,
-    logging: `/dashboard/${botId}/g/${guildId}/logging`,
-    welcome: `/dashboard/${botId}/g/${guildId}/welcome`,
-    levels: `/dashboard/${botId}/g/${guildId}/levels`,
-    suggestions: `/dashboard/${botId}/g/${guildId}/suggestions`,
-    starboard: `/dashboard/${botId}/g/${guildId}/starboard`,
-    feeds: `/dashboard/${botId}/g/${guildId}/feeds`,
-    utilities: `/dashboard/${botId}/g/${guildId}/utilities`,
-    tags: `/dashboard/${botId}/g/${guildId}/tags`,
-    voicelink: `/dashboard/${botId}/g/${guildId}/voicelink`,
-    polls: `/dashboard/${botId}/g/${guildId}/polls`,
-    ranks: `/dashboard/${botId}/g/${guildId}/ranks`,
-    embeds: `/dashboard/${botId}/g/${guildId}/embeds`,
-  };
+  const modules = guildModules
+    .filter((module) => isGuildModuleKey(module.key))
+    .map((module) => ({
+      key: module.key,
+      label: module.label,
+      href: `/dashboard/${botId}/g/${guildId}/${module.href}`,
+      alwaysOn: isAlwaysEnabled(module.key),
+      enabled:
+        isAlwaysEnabled(module.key) ||
+        (guild.moduleSettings.find((item) => item.module === module.key)?.enabled ?? false),
+    }));
+  const enabledModules = modules.filter((module) => module.enabled);
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
@@ -119,36 +95,29 @@ export default async function GuildPage({
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-medium text-text-primary">Módulos</h2>
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h2 className="text-sm font-medium text-text-primary">Módulos</h2>
+          <Link
+            href={`/dashboard/${botId}/g/${guildId}/modules`}
+            className="text-xs text-accent hover:underline"
+          >
+            Activar o desactivar módulos
+          </Link>
+        </div>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {modules.map((module) => {
-            const setting = guild.moduleSettings.find((item) => item.module === module.key);
-            const href = moduleLinks[module.key] ?? null;
-
-            const content = (
-              <>
+          {modules.map((module) => (
+            <li
+              key={module.key}
+              className="rounded-md border border-border-subtle bg-surface-raised transition-colors hover:border-border-strong"
+            >
+              <Link href={module.href} className="flex items-center justify-between px-4 py-3">
                 <span className="text-sm text-text-primary">{module.label}</span>
-                <Badge tone={setting?.enabled ? 'success' : 'neutral'}>
-                  {setting?.enabled ? 'Activo' : 'Inactivo'}
+                <Badge tone={module.enabled ? 'success' : 'neutral'}>
+                  {module.alwaysOn ? 'Siempre activo' : module.enabled ? 'Activo' : 'Inactivo'}
                 </Badge>
-              </>
-            );
-
-            return (
-              <li
-                key={module.key}
-                className="rounded-md border border-border-subtle bg-surface-raised transition-colors hover:border-border-strong"
-              >
-                {href ? (
-                  <a href={href} className="flex items-center justify-between px-4 py-3">
-                    {content}
-                  </a>
-                ) : (
-                  <div className="flex items-center justify-between px-4 py-3">{content}</div>
-                )}
-              </li>
-            );
-          })}
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
     </main>

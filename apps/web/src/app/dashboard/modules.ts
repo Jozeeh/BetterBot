@@ -28,6 +28,7 @@ import {
   Tags,
   Ticket,
   Timer,
+  ToggleRight,
   Trophy,
   UserCog,
   Users,
@@ -60,6 +61,7 @@ export interface ModuleDefinition {
  */
 export const guildModules: ModuleDefinition[] = [
   { key: 'setup', label: 'Configuración rápida', icon: Wand2, href: 'setup' },
+  { key: 'modules', label: 'Módulos', icon: ToggleRight, href: 'modules' },
   {
     key: 'logging',
     label: 'Registros',
