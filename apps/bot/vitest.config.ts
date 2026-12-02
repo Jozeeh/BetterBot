@@ -6,6 +6,7 @@ export default defineConfig({
     alias: {
       '@betterbot/core': resolve(__dirname, '../../packages/core/src/index.ts'),
       '@betterbot/discord': resolve(__dirname, '../../packages/discord/src/index.ts'),
+      '@betterbot/tagscript': resolve(__dirname, '../../packages/tagscript/src/index.ts'),
     },
   },
   test: {

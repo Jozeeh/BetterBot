@@ -8,6 +8,8 @@ import { RoleEvents } from './roles/events';
 import { LogEvents } from './logging/events';
 import { LevelEvents } from './levels/events';
 import { ScheduledEvents } from './utilities/scheduled';
+import { TriggerEvents } from './content/triggers';
+import { ComponentEvents } from './community/components';
 
 export interface BotRecord {
   id: string;
@@ -79,6 +81,14 @@ export class BotRuntime {
     new RoleEvents(bot.id).register(this.client);
     new LogEvents(bot.id).register(this.client);
     new LevelEvents(bot.id).register(this.client);
+    new TriggerEvents(bot.id).register(this.client);
+
+    const components = new ComponentEvents(bot.id);
+    this.client.on('interactionCreate', (interaction) => {
+      if (interaction.isButton()) {
+        void components.handle(interaction).catch(() => undefined);
+      }
+    });
   }
 
   get id(): string {
