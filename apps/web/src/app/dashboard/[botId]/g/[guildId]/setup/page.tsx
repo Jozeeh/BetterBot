@@ -61,10 +61,23 @@ export default async function SetupPage({
       },
     ];
 
+    const current = await prisma.moduleSetting.findMany({
+      where: { guildId: guild.id, module: { in: modules.map((entry) => entry.module) } },
+      select: { module: true, config: true },
+    });
+
     for (const entry of modules) {
+      // Se combinan con la configuración existente para no perder los ajustes
+      // que solo se editan en la página de cada módulo.
+      const previous = current.find((item) => item.module === entry.module)?.config;
+      const merged = {
+        ...(previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : {}),
+        ...(entry.config as Record<string, unknown>),
+      };
+
       await prisma.moduleSetting.upsert({
         where: { guildId_module: { guildId: guild.id, module: entry.module } },
-        update: { enabled: entry.enabled, config: entry.config as never },
+        update: { enabled: entry.enabled, config: merged as never },
         create: {
           botId,
           guildId: guild.id,
