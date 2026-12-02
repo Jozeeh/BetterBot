@@ -1,5 +1,6 @@
 import { EmbedBuilder, type Client } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { enabledGuildIds } from '@betterbot/db/modules';
 import { logger } from '../logger';
 
 const BATCH_SIZE = 10;
@@ -22,8 +23,13 @@ export function reactionRoleDescription(
  * identificador para que los eventos de reacción los reconozcan.
  */
 export async function publishReactionRoleMessages(client: Client, botId: string): Promise<number> {
+  const guildIds = await enabledGuildIds(botId, 'reactionroles');
+  if (guildIds.length === 0) {
+    return 0;
+  }
+
   const pending = await prisma.reactionRoleMessage.findMany({
-    where: { botId, messageId: null },
+    where: { botId, guildId: { in: guildIds }, messageId: null },
     include: { pairs: { orderBy: { position: 'asc' } } },
     orderBy: { createdAt: 'asc' },
     take: BATCH_SIZE,

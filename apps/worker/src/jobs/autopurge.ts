@@ -1,4 +1,5 @@
 import { prisma } from '@betterbot/db/client';
+import { enabledGuildIds } from '@betterbot/db/modules';
 import type { JobHandler } from '../types';
 
 const INVITE_PATTERN = /(?:discord\.(?:gg|com\/invite)|discordapp\.com\/invite)\/[a-z0-9-]+/i;
@@ -13,8 +14,15 @@ export const autopurgeTick: JobHandler = {
   async run() {
     const now = new Date();
 
+    // El worker atiende a todos los bots: solo se programan purgas en los
+    // servidores con el módulo activo.
+    const guildIds = await enabledGuildIds(null, 'auto-purge');
+    if (guildIds.length === 0) {
+      return;
+    }
+
     const candidates = await prisma.autopurgeChannel.findMany({
-      where: { enabled: true },
+      where: { enabled: true, guildId: { in: guildIds } },
     });
 
     let due = 0;

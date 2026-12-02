@@ -1,5 +1,6 @@
 import type { Client } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { enabledGuildIds } from '@betterbot/db/modules';
 import { logger } from '../logger';
 import { publishDraftEmbeds } from '../content/embed-publish';
 import { publishReactionRoleMessages } from '../roles/publish';
@@ -57,8 +58,18 @@ export class ScheduledEvents {
   }
 
   private async deliverReminders(client: Client): Promise<void> {
+    const guildIds = await enabledGuildIds(this.botId, 'utilities');
+    if (guildIds.length === 0) {
+      return;
+    }
+
     const due = await prisma.reminder.findMany({
-      where: { botId: this.botId, completedAt: null, dueAt: { lte: new Date() } },
+      where: {
+        botId: this.botId,
+        guildId: { in: guildIds },
+        completedAt: null,
+        dueAt: { lte: new Date() },
+      },
       take: 25,
     });
 
@@ -77,8 +88,18 @@ export class ScheduledEvents {
   }
 
   private async finishGiveaways(client: Client): Promise<void> {
+    const guildIds = await enabledGuildIds(this.botId, 'utilities');
+    if (guildIds.length === 0) {
+      return;
+    }
+
     const due = await prisma.giveaway.findMany({
-      where: { botId: this.botId, status: 'active', endsAt: { lte: new Date() } },
+      where: {
+        botId: this.botId,
+        guildId: { in: guildIds },
+        status: 'active',
+        endsAt: { lte: new Date() },
+      },
       include: { entries: true },
       take: 10,
     });

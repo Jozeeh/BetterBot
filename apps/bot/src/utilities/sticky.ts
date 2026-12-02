@@ -1,13 +1,19 @@
 import type { Client } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { enabledGuildIds } from '@betterbot/db/modules';
 
 /**
  * Republica los mensajes fijados cuando se cumple su intervalo. Mantiene el
  * mensaje anterior eliminado para que solo haya uno visible en el canal.
  */
 export async function republishStickies(client: Client, botId: string): Promise<number> {
+  const guildIds = await enabledGuildIds(botId, 'utilities');
+  if (guildIds.length === 0) {
+    return 0;
+  }
+
   const stickies = await prisma.stickyMessage.findMany({
-    where: { botId },
+    where: { botId, guildId: { in: guildIds } },
     take: 50,
   });
 

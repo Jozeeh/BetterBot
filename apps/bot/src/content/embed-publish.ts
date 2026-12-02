@@ -1,5 +1,6 @@
 import type { APIEmbed, Client } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { enabledGuildIds } from '@betterbot/db/modules';
 import { logger } from '../logger';
 
 /** Prefijo del identificador provisional de los embeds guardados en el panel. */
@@ -16,8 +17,18 @@ export function isDraftMessageId(messageId: string): boolean {
  * marcados como ocultos se conservan como borrador y no se envían.
  */
 export async function publishDraftEmbeds(client: Client, botId: string): Promise<number> {
+  const guildIds = await enabledGuildIds(botId, 'embeds');
+  if (guildIds.length === 0) {
+    return 0;
+  }
+
   const drafts = await prisma.embedMessage.findMany({
-    where: { botId, hidden: false, messageId: { startsWith: DRAFT_PREFIX } },
+    where: {
+      botId,
+      guildId: { in: guildIds },
+      hidden: false,
+      messageId: { startsWith: DRAFT_PREFIX },
+    },
     orderBy: { createdAt: 'asc' },
     take: BATCH_SIZE,
   });

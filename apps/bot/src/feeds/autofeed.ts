@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { prisma } from '@betterbot/db/client';
+import { enabledGuildIds } from '@betterbot/db/modules';
 import { chunk } from '@betterbot/core';
 import { logger } from '../logger';
 import { FeedService } from '../feeds/service';
@@ -104,8 +105,18 @@ export class AutofeedPoller {
   async run(client: import('discord.js').Client, limit = 10): Promise<AutofeedRunResult> {
     const result: AutofeedRunResult = { checked: 0, published: 0, skipped: 0, errors: 0 };
 
+    const guildIds = await enabledGuildIds(this.botId, 'feeds');
+    if (guildIds.length === 0) {
+      return result;
+    }
+
     const sources = await prisma.autofeed.findMany({
-      where: { botId: this.botId, enabled: true, type: { in: ['rss', 'reddit'] } },
+      where: {
+        botId: this.botId,
+        guildId: { in: guildIds },
+        enabled: true,
+        type: { in: ['rss', 'reddit'] },
+      },
       take: limit,
     });
 

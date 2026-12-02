@@ -1,5 +1,6 @@
 import type { Client } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { enabledGuildIds } from '@betterbot/db/modules';
 import { logger } from '../logger';
 
 /**
@@ -47,8 +48,13 @@ export class BirthdayEvents {
     const day = now.getUTCDate();
     const month = now.getUTCMonth() + 1;
 
+    const guildIds = await enabledGuildIds(this.botId, 'voicelink');
+    if (guildIds.length === 0) {
+      return;
+    }
+
     const birthdays = await prisma.birthday.findMany({
-      where: { botId: this.botId, day, month },
+      where: { botId: this.botId, guildId: { in: guildIds }, day, month },
       take: 200,
     });
 

@@ -1,4 +1,5 @@
 import { prisma } from '@betterbot/db/client';
+import { enabledGuildIds } from '@betterbot/db/modules';
 import type { Client } from 'discord.js';
 import { createBudget, consumeBudget, planPolling, decryptSecret } from '@betterbot/core';
 import { logger } from '../logger';
@@ -112,8 +113,9 @@ export class SocialPoller {
   }
 
   async pollTwitch(client: Client): Promise<{ checked: number; announced: number }> {
+    const guildIds = await enabledGuildIds(this.botId, 'feeds');
     const subs = await prisma.socialSubscription.findMany({
-      where: { botId: this.botId, platform: 'twitch', enabled: true },
+      where: { botId: this.botId, guildId: { in: guildIds }, platform: 'twitch', enabled: true },
       orderBy: { createdAt: 'asc' },
     });
 
@@ -213,8 +215,9 @@ export class SocialPoller {
   }
 
   async pollYouTube(client: Client): Promise<{ checked: number; announced: number }> {
+    const guildIds = await enabledGuildIds(this.botId, 'feeds');
     const subs = await prisma.socialSubscription.findMany({
-      where: { botId: this.botId, platform: 'youtube', enabled: true },
+      where: { botId: this.botId, guildId: { in: guildIds }, platform: 'youtube', enabled: true },
       orderBy: { createdAt: 'asc' },
     });
 
