@@ -50,19 +50,15 @@ function findEnvFile(start: string): string | null {
 }
 
 /**
- * Carga el archivo .env si las variables no están presentes. Permite que una
- * instancia recién instalada funcione sin reiniciar el proceso: el instalador
- * escribe el archivo y el cliente de base de datos lo lee en su primer uso.
+ * Carga el archivo .env en las variables de entorno que aún no estén definidas.
+ * El instalador escribe ese archivo durante la primera ejecución, de modo que
+ * una instancia recién instalada funciona sin reiniciar el proceso.
  */
 export function loadRuntimeEnv(): void {
   if (loaded) {
     return;
   }
   loaded = true;
-
-  if (process.env.DATABASE_URL) {
-    return;
-  }
 
   const envFile = findEnvFile(process.cwd());
   if (!envFile) {
@@ -75,4 +71,13 @@ export function loadRuntimeEnv(): void {
       process.env[key] = value;
     }
   }
+}
+
+/**
+ * Fuerza la relectura del archivo .env en la siguiente llamada. Se usa después
+ * de la instalación, cuando el archivo acaba de escribirse.
+ */
+export function reloadRuntimeEnv(): void {
+  loaded = false;
+  loadRuntimeEnv();
 }

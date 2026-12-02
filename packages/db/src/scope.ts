@@ -1,4 +1,4 @@
-import type { Prisma } from '../generated/postgresql/index.js';
+import type { Prisma } from '../generated/postgresql/index';
 
 /**
  * Ámbito de datos de una operación. Ningún repositorio puede ejecutar una

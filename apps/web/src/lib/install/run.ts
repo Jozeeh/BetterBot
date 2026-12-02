@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { prisma } from '@betterbot/db/client';
+import { prisma, resetPrismaClient } from '@betterbot/db/client';
 import { resolveFromRoot } from '../paths';
 import { lockInstall, readInstallState, type InstallState } from './state';
 import { hashPassword } from '../auth/password';
@@ -69,6 +69,10 @@ export async function runInstallation(): Promise<InstallResult> {
   const appKey = generateKey();
   const envContent = buildEnvFile(state, appKey);
   await writeFile(resolveFromRoot('.env'), envContent, 'utf8');
+
+  // El archivo acaba de escribirse: se recarga la configuración y se descarta el
+  // cliente anterior para que las siguientes consultas usen la base definitiva.
+  await resetPrismaClient();
 
   await applySchema(state.database.url, state.database.provider);
 

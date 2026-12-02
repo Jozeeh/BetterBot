@@ -1,9 +1,8 @@
-import { PrismaClient as PostgresClient } from '../generated/postgresql/index.js';
-import { PrismaClient as MysqlClient } from '../generated/mysql/index.js';
-import { PrismaClient as SqliteClient } from '../generated/sqlite/index.js';
+import { PrismaClient as PostgresClient } from '../generated/postgresql/index';
+import { PrismaClient as MysqlClient } from '../generated/mysql/index';
+import { PrismaClient as SqliteClient } from '../generated/sqlite/index';
 import { isAbsolute, resolve } from 'node:path';
-import { loadRuntimeEnv } from './env.js';
-
+import { loadRuntimeEnv, reloadRuntimeEnv } from './env';
 export type PrismaClient = InstanceType<typeof PostgresClient>;
 export type DatabaseProvider = 'postgresql' | 'mysql' | 'sqlite';
 
@@ -93,6 +92,7 @@ export async function resetPrismaClient(): Promise<void> {
     await instance.$disconnect().catch(() => undefined);
     instance = null;
   }
+  reloadRuntimeEnv();
 }
 
 export function getDatabaseProvider(): DatabaseProvider {
