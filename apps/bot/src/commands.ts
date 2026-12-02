@@ -5,6 +5,7 @@ import {
 } from 'discord.js';
 import { commands, getCommand } from '@betterbot/discord';
 import { prisma } from '@betterbot/db/client';
+import { moderationCommands, runModerationCommand } from './moderation/commands';
 
 interface Handler {
   data: RESTPostAPIChatInputApplicationCommandsJSONBody;
@@ -20,8 +21,8 @@ async function ping(_botId: string, interaction: ChatInputCommandInteraction): P
 }
 
 async function help(_botId: string, interaction: ChatInputCommandInteraction): Promise<void> {
-  const available = Object.keys(handlers);
-  const lines = available
+  const names = commands.filter((command) => command.implemented).map((command) => command.name);
+  const lines = names
     .map((name) => {
       const definition = getCommand(name);
       return definition ? `\`/${definition.name}\` — ${definition.description}` : null;
@@ -79,7 +80,7 @@ async function config(botId: string, interaction: ChatInputCommandInteraction): 
   });
 }
 
-function buildCommand(name: string) {
+function buildCommand(name: string): RESTPostAPIChatInputApplicationCommandsJSONBody {
   const definition = getCommand(name);
   const builder = new SlashCommandBuilder()
     .setName(name)
@@ -99,12 +100,15 @@ const handlers: Record<string, Handler> = {
 };
 
 /**
- * Registra únicamente los comandos que el catálogo marca como implementados y
- * que tienen un manejador. Así nunca se publica en Discord un comando vacío.
+ * Registra en Discord únicamente los comandos marcados como implementados.
+ * Los comandos de moderación se generan con sus propias opciones.
  */
 export function registeredCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
-  return commands
-    .filter((command) => command.implemented)
+  const moderation = moderationCommands();
+  const moderationNames = new Set(moderation.map((command) => command.name));
+
+  const basic = commands
+    .filter((command) => command.implemented && !moderationNames.has(command.name))
     .map((command) => {
       const handler = handlers[command.name];
       if (!handler) {
@@ -114,16 +118,18 @@ export function registeredCommands(): RESTPostAPIChatInputApplicationCommandsJSO
       }
       return handler.data;
     });
-}
 
-export function implementedCommandNames(): string[] {
-  return commands.filter((command) => command.implemented).map((command) => command.name);
+  return [...basic, ...moderation];
 }
 
 export async function runCommand(
   botId: string,
   interaction: ChatInputCommandInteraction,
 ): Promise<void> {
+  if (await runModerationCommand(botId, interaction)) {
+    return;
+  }
+
   const handler = handlers[interaction.commandName];
   if (!handler) {
     await interaction.reply({
@@ -135,5 +141,3 @@ export async function runCommand(
 
   await handler.execute(botId, interaction);
 }
-
-export const catalogSize = commands.length;

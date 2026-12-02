@@ -3,6 +3,7 @@ import { prisma } from '@betterbot/db/client';
 import { decryptSecret } from '@betterbot/core';
 import { logger } from './logger';
 import { runCommand, registeredCommands } from './commands';
+import { AutomodDetector } from './automod/detector';
 
 export interface BotRecord {
   id: string;
@@ -33,11 +34,13 @@ export class BotRuntime {
   readonly bot: BotRecord;
   private readonly client: Client;
   private readonly appKey: string;
+  private readonly automod: AutomodDetector;
   private heartbeatTimer?: NodeJS.Timeout;
 
   constructor(bot: BotRecord, appKey: string) {
     this.bot = bot;
     this.appKey = appKey;
+    this.automod = new AutomodDetector(bot.id);
     this.client = new Client({
       intents: INTENTS,
       partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.GuildMember],
@@ -45,6 +48,14 @@ export class BotRuntime {
 
     this.client.on('interactionCreate', (interaction) => {
       void this.onInteraction(interaction);
+    });
+    this.client.on('messageCreate', (message) => {
+      void this.automod.handle(message, this.client).catch((error) => {
+        logger.error('Error en el automod', {
+          botId: this.bot.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
     });
     this.client.on('guildCreate', (guild) => {
       void this.onGuildCreate(guild);

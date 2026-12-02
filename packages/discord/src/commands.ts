@@ -69,6 +69,7 @@ export const commands: CommandDefinition[] = [
     category: 'moderation',
     requiresPermission: 'BanMembers',
     moderatorOnly: true,
+    implemented: true,
   },
   {
     name: 'kick',
@@ -76,6 +77,7 @@ export const commands: CommandDefinition[] = [
     category: 'moderation',
     requiresPermission: 'KickMembers',
     moderatorOnly: true,
+    implemented: true,
   },
   {
     name: 'timeout',
@@ -83,6 +85,7 @@ export const commands: CommandDefinition[] = [
     category: 'moderation',
     requiresPermission: 'ModerateMembers',
     moderatorOnly: true,
+    implemented: true,
   },
   {
     name: 'warn',
@@ -90,12 +93,14 @@ export const commands: CommandDefinition[] = [
     category: 'moderation',
     requiresPermission: 'ModerateMembers',
     moderatorOnly: true,
+    implemented: true,
   },
   {
     name: 'warns',
     description: 'Muestra las advertencias de un miembro',
     category: 'moderation',
     moderatorOnly: true,
+    implemented: true,
   },
   {
     name: 'purge',
@@ -103,6 +108,7 @@ export const commands: CommandDefinition[] = [
     category: 'moderation',
     requiresPermission: 'ManageMessages',
     moderatorOnly: true,
+    implemented: true,
   },
   {
     name: 'tag',
