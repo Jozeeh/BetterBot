@@ -2,11 +2,16 @@
 
 import { buildConnectionString, checkConnection } from '@betterbot/core/database';
 import { resolveFromRoot } from '@/lib/paths';
+import { isInstalled } from '@/lib/install/state';
 import type { TestConnectionInput, TestConnectionResult } from '@/lib/install/types';
 
 export async function testConnectionAction(
   input: TestConnectionInput,
 ): Promise<TestConnectionResult> {
+  if (await isInstalled()) {
+    return { ok: false, message: 'La instancia ya está instalada' };
+  }
+
   try {
     if (
       input.provider !== 'sqlite' &&

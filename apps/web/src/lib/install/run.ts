@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { prisma, resetPrismaClient } from '@betterbot/db/client';
 import { resolveFromRoot, workspaceRoot } from '../paths';
-import { lockInstall, readInstallState, type InstallState } from './state';
+import { isInstalled, lockInstall, readInstallState, type InstallState } from './state';
 import { hashPassword } from '../auth/password';
 import { encryptSecret } from '../crypto/secrets';
 
@@ -99,6 +99,13 @@ async function resolveAppKey(): Promise<string> {
 
 export async function runInstallation(): Promise<InstallResult> {
   const warnings: string[] = [];
+
+  // El estado del asistente se conserva tras instalar: sin esta comprobación
+  // cualquiera podría volver a ejecutar la instalación sobre una instancia activa.
+  if (await isInstalled()) {
+    return { ok: false, message: 'La instancia ya está instalada', warnings };
+  }
+
   const state = await readInstallState();
 
   if (!state) {

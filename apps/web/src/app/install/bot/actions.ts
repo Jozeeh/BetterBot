@@ -1,5 +1,8 @@
 'use server';
 
+import { isInstalled } from '@/lib/install/state';
+import { getSessionUser } from '@/lib/auth/session';
+
 const DISCORD_API = 'https://discord.com/api/v10';
 
 export interface BotValidationResult {
@@ -17,6 +20,11 @@ export async function validateBotToken(payload: {
   token: string;
   appId: string;
 }): Promise<BotValidationResult> {
+  // Durante la instalación no hay sesión; después solo la usa el alta de bots.
+  if ((await isInstalled()) && !(await getSessionUser())) {
+    return { ok: false, message: 'Inicia sesión para validar el token' };
+  }
+
   const token = payload.token.trim();
   const appId = payload.appId.trim();
 
