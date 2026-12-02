@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation';
 import { defaultLocale, getDictionary } from '@betterbot/i18n';
 import { isInstalled, readInstallState, writeInstallState } from '@/lib/install/state';
+import { evaluatePassword, isEmailValid, isUsernameValid } from '@/lib/install/validation';
+import { hashPassword } from '@/lib/auth/password';
 import { StepIndicator } from '../steps';
 import { AccountForm } from './account-form';
-import { validateAccountAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,11 @@ const STEP_ORDER = [
   'summary',
 ] as const;
 
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ issues?: string }>;
+}) {
   if (await isInstalled()) {
     redirect('/install/locked');
   }
@@ -32,6 +37,8 @@ export default async function AccountPage() {
 
   const dict = await getDictionary(defaultLocale);
   const t = dict.install.account;
+  const params = await searchParams;
+  const initialIssues = params.issues ? params.issues.split('|') : [];
 
   async function saveAccount(formData: FormData) {
     'use server';
@@ -44,7 +51,29 @@ export default async function AccountPage() {
       .trim()
       .toLowerCase();
     const username = String(formData.get('username') ?? '').trim();
-    const passwordHash = await hashPasswordForStorage(String(formData.get('password') ?? ''));
+    const password = String(formData.get('password') ?? '');
+    const confirm = String(formData.get('passwordConfirm') ?? '');
+
+    const issues: string[] = [];
+    if (!isEmailValid(email)) {
+      issues.push('El correo electrónico no es válido');
+    }
+    if (!isUsernameValid(username)) {
+      issues.push('El usuario debe tener entre 3 y 32 caracteres alfanuméricos');
+    }
+    if (password !== confirm) {
+      issues.push('Las contraseñas no coinciden');
+    }
+    const policy = evaluatePassword(password);
+    if (!policy.valid) {
+      issues.push(...policy.issues);
+    }
+
+    if (issues.length > 0) {
+      redirect(`/install/account?issues=${encodeURIComponent(issues.join('|'))}`);
+    }
+
+    const passwordHash = await hashPassword(password);
 
     await writeInstallState({
       ...current,
@@ -68,7 +97,7 @@ export default async function AccountPage() {
         <p className="mt-1 mb-6 text-sm text-text-secondary">{t.description}</p>
         <AccountForm
           action={saveAccount}
-          validate={validateAccountAction}
+          initialIssues={initialIssues}
           labels={{
             email: t.email,
             username: t.username,
@@ -83,9 +112,4 @@ export default async function AccountPage() {
       </div>
     </div>
   );
-}
-
-async function hashPasswordForStorage(password: string): Promise<string> {
-  const { hashPassword } = await import('@/lib/auth/password');
-  return hashPassword(password);
 }

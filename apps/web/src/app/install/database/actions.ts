@@ -1,22 +1,12 @@
 'use server';
 
 import { buildConnectionString, checkConnection } from '@betterbot/core/database';
-
-export interface TestConnectionInput {
-  provider: string;
-  path?: string;
-  host?: string;
-  port?: string;
-  name?: string;
-  user?: string;
-  password?: string;
-  schema?: string;
-  ssl?: boolean;
-}
+import { resolveFromRoot } from '@/lib/paths';
+import type { TestConnectionInput, TestConnectionResult } from '@/lib/install/types';
 
 export async function testConnectionAction(
   input: TestConnectionInput,
-): Promise<{ ok: boolean; message: string }> {
+): Promise<TestConnectionResult> {
   try {
     if (
       input.provider !== 'sqlite' &&
@@ -28,7 +18,8 @@ export async function testConnectionAction(
 
     const url = buildConnectionString({
       provider: input.provider,
-      database: input.provider === 'sqlite' ? (input.path ?? '') : (input.name ?? ''),
+      database:
+        input.provider === 'sqlite' ? resolveFromRoot(input.path ?? '') : (input.name ?? ''),
       host: input.host,
       port: input.port ? Number.parseInt(input.port, 10) : undefined,
       user: input.user,

@@ -11,7 +11,7 @@
     "./repositories": "./src/repositories/index.ts"
   },
   "scripts": {
-    "generate": "prisma generate",
+    "generate": "node scripts/generate-all.mjs",
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "push": "prisma db push",

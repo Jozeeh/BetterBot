@@ -2,9 +2,10 @@ import { redirect } from 'next/navigation';
 import { defaultLocale, getDictionary } from '@betterbot/i18n';
 import { isInstalled, readInstallState, writeInstallState } from '@/lib/install/state';
 import { buildConnectionString } from '@betterbot/core/database';
+import { resolveFromRoot } from '@/lib/paths';
 import { StepIndicator } from '../steps';
 import { DatabaseForm } from './database-form';
-import { testConnectionAction, type TestConnectionInput } from './actions';
+import { testConnectionAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +45,10 @@ export default async function DatabasePage() {
 
     const url = buildConnectionString({
       provider: type,
-      database: type === 'sqlite' ? String(formData.get('path')) : String(formData.get('name')),
+      database:
+        type === 'sqlite'
+          ? resolveFromRoot(String(formData.get('path')))
+          : String(formData.get('name')),
       host: formData.get('host') ? String(formData.get('host')) : undefined,
       port: formData.get('port') ? Number.parseInt(String(formData.get('port')), 10) : undefined,
       user: formData.get('user') ? String(formData.get('user')) : undefined,
@@ -62,10 +66,6 @@ export default async function DatabasePage() {
     redirect('/install/account');
   }
 
-  async function handleTest(input: TestConnectionInput) {
-    return testConnectionAction(input);
-  }
-
   return (
     <div className="space-y-6">
       <StepIndicator
@@ -77,7 +77,7 @@ export default async function DatabasePage() {
         <p className="mt-1 mb-6 text-sm text-text-secondary">{t.description}</p>
         <DatabaseForm
           action={saveDatabase}
-          onTest={async (payload) => handleTest(payload as unknown as TestConnectionInput)}
+          onTest={testConnectionAction}
           providers={[
             { value: 'sqlite', label: t.sqlite, description: t.sqliteDescription },
             { value: 'postgresql', label: t.postgresql, description: t.postgresqlDescription },

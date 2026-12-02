@@ -17,46 +17,26 @@ interface Labels {
 export function AccountForm({
   labels,
   action,
-  validate,
+  initialIssues = [],
 }: {
   labels: Labels;
   action: (formData: FormData) => void;
-  validate: (payload: {
-    email: string;
-    username: string;
-    password: string;
-    confirm: string;
-  }) => Promise<{ ok: boolean; issues: string[] }>;
+  initialIssues?: string[];
 }) {
-  const [issues, setIssues] = useState<string[]>([]);
+  const [issues, setIssues] = useState<string[]>(initialIssues);
 
-  async function handleSubmit(formData: FormData) {
-    const password = String(formData.get('password') ?? '');
-    const confirm = String(formData.get('passwordConfirm') ?? '');
-
-    if (password !== confirm) {
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    const data = new FormData(event.currentTarget);
+    if (data.get('password') !== data.get('passwordConfirm')) {
+      event.preventDefault();
       setIssues([labels.mismatch]);
       return;
     }
-
-    const result = await validate({
-      email: String(formData.get('email') ?? ''),
-      username: String(formData.get('username') ?? ''),
-      password,
-      confirm,
-    });
-
-    if (!result.ok) {
-      setIssues(result.issues);
-      return;
-    }
-
     setIssues([]);
-    action(formData);
   }
 
   return (
-    <form action={handleSubmit} className="space-y-5">
+    <form action={action} onSubmit={handleSubmit} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <Input name="email" type="email" label={labels.email} required autoComplete="email" />
         <Input

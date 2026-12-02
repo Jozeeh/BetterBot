@@ -1,7 +1,11 @@
 import type { PrismaClient } from '@betterbot/db/client';
 import type { DatabaseProbe } from '@betterbot/core/database';
 
-type ProbeClient = Pick<PrismaClient, '$connect' | '$disconnect' | '$queryRawUnsafe'>;
+type ProbeClient = {
+  $connect(): Promise<void>;
+  $disconnect(): Promise<void>;
+  $queryRawUnsafe<T = unknown>(query: string): Promise<T>;
+};
 
 /**
  * Sondeo de conexión para el instalador. Crea un cliente Prisma temporal con la
@@ -15,8 +19,11 @@ export function probeDatabaseConnection(url: string): DatabaseProbe {
     if (client) {
       return client;
     }
-    const { PrismaClient: Client } = await import('@betterbot/db/client');
-    client = new Client({ datasources: { db: { url } } }) as unknown as ProbeClient;
+    const { prisma: base } = await import('@betterbot/db/client');
+    const Constructor = base.constructor as new (options: {
+      datasources: { db: { url: string } };
+    }) => PrismaClient;
+    client = new Constructor({ datasources: { db: { url } } }) as unknown as ProbeClient;
     return client;
   }
 
@@ -39,6 +46,12 @@ export function probeDatabaseConnection(url: string): DatabaseProbe {
             'select sqlite_version() as version',
           );
           return `SQLite ${rows[0]?.version ?? ''}`.trim();
+        }
+        if (url.startsWith('mysql:')) {
+          const rows = await instance.$queryRawUnsafe<Array<{ version: string }>>(
+            'select version() as version',
+          );
+          return `MySQL ${rows[0]?.version ?? ''}`.trim();
         }
         const rows = await instance.$queryRawUnsafe<Array<{ version: string }>>(
           'select version() as version',

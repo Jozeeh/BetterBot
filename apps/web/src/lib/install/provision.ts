@@ -41,7 +41,7 @@ function run(
     const child = spawn(command, args, {
       cwd,
       env,
-      shell: process.platform === 'win32',
+      shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -76,6 +76,13 @@ export async function provisionDatabase(params: {
 }): Promise<CommandResult> {
   const root = workspaceRoot();
   const dbDir = resolve(root, 'packages', 'db');
+
+  if (params.provider === 'sqlite') {
+    const filePath = params.url.replace(/^file:/, '');
+    const { mkdir } = await import('node:fs/promises');
+    const { dirname } = await import('node:path');
+    await mkdir(dirname(filePath), { recursive: true });
+  }
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     DATABASE_URL: params.url,
@@ -103,5 +110,5 @@ export async function provisionDatabase(params: {
     return push;
   }
 
-  return run(process.execPath, [prismaCli, 'generate'], dbDir, env);
+  return { code: 0, stdout: push.stdout, stderr: push.stderr };
 }

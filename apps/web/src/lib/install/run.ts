@@ -46,7 +46,9 @@ async function applySchema(
   const result = await provisionDatabase({ provider, url: databaseUrl });
 
   if (result.code !== 0) {
-    throw new Error(`No se pudo crear el esquema: ${result.stderr || result.stdout}`);
+    throw new Error(
+      `No se pudo crear el esquema (código ${result.code}): ${result.stderr || result.stdout || 'sin salida'}`,
+    );
   }
 }
 
@@ -81,17 +83,22 @@ export async function runInstallation(): Promise<InstallResult> {
     },
   });
 
-  await prisma.instanceSetting.createMany({
-    data: [
-      { key: 'instance.name', value: state.instance.name },
-      { key: 'instance.url', value: state.instance.url },
-      { key: 'instance.timezone', value: state.instance.timezone },
-      { key: 'instance.mode', value: state.instance.mode },
-      { key: 'instance.storage', value: state.instance.storage ?? 'local' },
-      { key: 'instance.installedAt', value: new Date().toISOString() },
-    ],
-    skipDuplicates: true,
-  });
+  const settings = [
+    { key: 'instance.name', value: state.instance.name },
+    { key: 'instance.url', value: state.instance.url },
+    { key: 'instance.timezone', value: state.instance.timezone },
+    { key: 'instance.mode', value: state.instance.mode },
+    { key: 'instance.storage', value: state.instance.storage ?? 'local' },
+    { key: 'instance.installedAt', value: new Date().toISOString() },
+  ];
+
+  for (const setting of settings) {
+    await prisma.instanceSetting.upsert({
+      where: { key: setting.key },
+      update: { value: setting.value },
+      create: setting,
+    });
+  }
 
   const secrets = state.pendingSecrets ?? {};
 

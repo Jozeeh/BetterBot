@@ -2,11 +2,14 @@
 
 import { useRef, useState } from 'react';
 import { Alert, Button, Input } from '@betterbot/ui';
-
-type Provider = 'sqlite' | 'postgresql' | 'mysql';
+import type {
+  DatabaseProvider,
+  TestConnectionInput,
+  TestConnectionResult,
+} from '@/lib/install/types';
 
 interface ProviderOption {
-  value: Provider;
+  value: DatabaseProvider;
   label: string;
   description: string;
 }
@@ -33,29 +36,26 @@ export function DatabaseForm({
 }: {
   providers: ProviderOption[];
   labels: Labels;
-  onTest: (payload: Record<string, unknown>) => Promise<{ ok: boolean; message: string }>;
+  onTest: (payload: TestConnectionInput) => Promise<TestConnectionResult>;
   action: (formData: FormData) => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [provider, setProvider] = useState<Provider>('sqlite');
+  const [provider, setProvider] = useState<DatabaseProvider>('sqlite');
   const [testing, setTesting] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<TestConnectionResult | null>(null);
 
-  function collect(): Record<string, unknown> {
+  function collect(): TestConnectionInput {
     const form = formRef.current;
-    if (!form) {
-      return { provider };
-    }
-    const data = new FormData(form);
+    const data = form ? new FormData(form) : new FormData();
     return {
       provider,
-      path: data.get('path'),
-      host: data.get('host'),
-      port: data.get('port'),
-      name: data.get('name'),
-      user: data.get('user'),
-      password: data.get('password'),
-      schema: data.get('schema'),
+      path: String(data.get('path') ?? ''),
+      host: String(data.get('host') ?? ''),
+      port: String(data.get('port') ?? ''),
+      name: String(data.get('name') ?? ''),
+      user: String(data.get('user') ?? ''),
+      password: String(data.get('password') ?? ''),
+      schema: String(data.get('schema') ?? ''),
       ssl: data.get('ssl') === 'on',
     };
   }
