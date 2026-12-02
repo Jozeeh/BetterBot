@@ -14,3 +14,5 @@ export {
 export type { ParsedDuration } from './moderation/duration';
 export { createBudget, checkBudget, consumeBudget, planPolling, chunk } from './scheduling/quota';
 export type { QuotaBudget, BudgetCheck, PollPlan } from './scheduling/quota';
+export { BOT_ONLY_JOB_KINDS, isBotOnlyJob } from './jobs';
+export type { BotOnlyJobKind } from './jobs';
