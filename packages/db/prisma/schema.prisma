@@ -1,0 +1,1108 @@
+// Esquema de datos de BetterBot.
+// Raíz de tenancy: Bot. Toda configuración cuelga de botId y, cuando aplica a un
+// servidor concreto, también de guildId.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Instancia
+// ---------------------------------------------------------------------------
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  username        String    @unique
+  passwordHash    String
+  displayName     String?
+  avatarUrl       String?
+  locale          String    @default("es")
+  isInstanceAdmin Boolean   @default(false)
+  totpSecret      String?
+  totpEnabled     Boolean   @default(false)
+  recoveryCodes   String?
+  lastLoginAt     DateTime?
+  lastLoginIp     String?
+  disabledAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sessions      Session[]
+  apiKeys       ApiKey[]
+  ownedBots     Bot[]           @relation("BotOwner")
+  botAccess     BotAccess[]
+  auditLogs     AuditLog[]
+  createdTags   Tag[]
+  createdEmbeds EmbedMessage[]
+  modCasesActed ModCase[]       @relation("ModCaseActor")
+  warningsGiven Warning[]       @relation("WarningActor")
+  notesWritten  UserNote[]      @relation("NoteAuthor")
+  decisions     Suggestion[]    @relation("SuggestionDecider")
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  botId      String?
+  name       String
+  keyHash    String    @unique
+  prefix     String
+  scopes     String    @default("[]")
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("api_keys")
+}
+
+model InstanceSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("instance_settings")
+}
+
+model InstanceLimit {
+  key       String   @id
+  value     Int
+  updatedAt DateTime @updatedAt
+
+  @@map("instance_limits")
+}
+
+model IntegrationCredential {
+  id        String   @id @default(cuid())
+  service   String
+  botId     String?
+  secretEnc String
+  meta      Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([service, botId])
+  @@map("integration_credentials")
+}
+
+// ---------------------------------------------------------------------------
+// Bots y servidores
+// ---------------------------------------------------------------------------
+
+model Bot {
+  id            String    @id @default(cuid())
+  ownerId       String
+  name          String
+  description   String?
+  discordAppId  String    @unique
+  tokenEnc      String
+  publicKey     String?
+  clientSecretEnc String?
+  avatarUrl     String?
+  bannerUrl     String?
+  shardCount    Int       @default(1)
+  intents       Int       @default(0)
+  status        String    @default("pending")
+  statusMessage String?
+  lastStartedAt DateTime?
+  lastHeartbeatAt DateTime?
+  enabled       Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  owner     User           @relation("BotOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  access    BotAccess[]
+  identities BotIdentity[]
+  guilds    Guild[]
+
+  guildConfigs      GuildConfig[]
+  moduleSettings    ModuleSetting[]
+  auditLogs         AuditLog[]
+  tags              Tag[]
+  triggers          Trigger[]
+  embedMessages     EmbedMessage[]
+  automodRules      AutomodRule[]
+  automodFilters    AutomodFilter[]
+  automodHoneypots  AutomodHoneypot[]
+  autopurgeChannels AutopurgeChannel[]
+  modCases          ModCase[]
+  warnings          Warning[]
+  userNotes         UserNote[]
+  modLogs           ModLog[]
+  logConfigs        LogConfig[]
+  logEntries        LogEntry[]
+  autoroles         Autorole[]
+  timedRoles        TimedRole[]
+  tempRoles         TempRole[]
+  reactionMessages  ReactionRoleMessage[]
+  ranks             Rank[]
+  greetingConfigs   GreetingConfig[]
+  birthdays         Birthday[]
+  starboardConfigs  StarboardConfig[]
+  starboardPosts    StarboardPost[]
+  feeds             Feed[]
+  autofeeds         Autofeed[]
+  socialSubs        SocialSubscription[]
+  levelUsers        LevelUser[]
+  levelRewards      LevelReward[]
+  levelCards        LevelCard[]
+  suggestions       Suggestion[]
+  reminders         Reminder[]
+  giveaways         Giveaway[]
+  polls             Poll[]
+  stickyMessages    StickyMessage[]
+  highlights        Highlight[]
+  voiceLinks        VoiceLink[]
+  mediaAssets       MediaAsset[]
+  jobs              Job[]
+
+  @@index([ownerId])
+  @@map("bots")
+}
+
+model BotAccess {
+  id        String   @id @default(cuid())
+  botId     String
+  userId    String
+  role      String   @default("viewer")
+  createdAt DateTime @default(now())
+
+  bot  Bot  @relation(fields: [botId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([botId, userId])
+  @@index([userId])
+  @@map("bot_access")
+}
+
+model BotIdentity {
+  id              String   @id @default(cuid())
+  botId           String
+  appId           String   @unique
+  name            String
+  tokenEnc        String
+  publicKey       String?
+  avatarUrl       String?
+  bannerUrl       String?
+  assignedGuilds  String   @default("[]")
+  enabled         Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([botId])
+  @@map("bot_identities")
+}
+
+model Guild {
+  id             String    @id @default(cuid())
+  botId          String
+  discordId      String
+  name           String
+  iconUrl        String?
+  ownerDiscordId String?
+  memberCount    Int       @default(0)
+  locale         String?
+  active         Boolean   @default(true)
+  joinedAt       DateTime  @default(now())
+  leftAt         DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  guildConfig    GuildConfig?
+  moduleSettings ModuleSetting[]
+
+  @@unique([botId, discordId])
+  @@index([discordId])
+  @@index([botId])
+  @@map("guilds")
+}
+
+model GuildConfig {
+  id         String   @id @default(cuid())
+  botId      String
+  guildId    String
+  prefixes   String   @default("[]")
+  locale     String?
+  timezone   String   @default("UTC")
+  flags      Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  bot   Bot   @relation(fields: [botId], references: [id], onDelete: Cascade)
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId])
+  @@index([botId])
+  @@map("guild_configs")
+}
+
+model ModuleSetting {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  module    String
+  enabled   Boolean  @default(false)
+  config    Json?
+  updatedAt DateTime @updatedAt
+
+  bot   Bot   @relation(fields: [botId], references: [id], onDelete: Cascade)
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, module])
+  @@index([botId])
+  @@map("module_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Auditoría y trabajos
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  botId     String?
+  guildId   String?
+  userId    String?
+  action    String
+  target    String?
+  before    Json?
+  after     Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  bot  Bot?  @relation(fields: [botId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([botId, createdAt])
+  @@index([userId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  botId       String?
+  kind        String
+  payload     Json?
+  priority    Int       @default(0)
+  runAt       DateTime  @default(now())
+  lockedAt    DateTime?
+  lockedBy    String?
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
+  lastError   String?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  bot Bot? @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([runAt, lockedAt])
+  @@index([botId, kind])
+  @@map("jobs")
+}
+
+// ---------------------------------------------------------------------------
+// Logging
+// ---------------------------------------------------------------------------
+
+model LogConfig {
+  id           String   @id @default(cuid())
+  botId        String
+  guildId      String
+  eventMask    Int      @default(0)
+  channelId    String?
+  messageChannelId String?
+  memberChannelId  String?
+  joinChannelId    String?
+  serverChannelId  String?
+  voiceChannelId   String?
+  ignoreJson   Json?
+  prefixesJson Json?
+  updatedAt    DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId])
+  @@index([botId])
+  @@map("log_configs")
+}
+
+model LogEntry {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  category  String
+  action    String
+  actorId   String?
+  targetId  String?
+  channelId String?
+  messageId String?
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([botId, guildId, createdAt])
+  @@index([category])
+  @@map("log_entries")
+}
+
+model ModLog {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  name      String
+  channelId String?
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([botId, guildId, name])
+  @@index([botId])
+  @@map("mod_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Moderación
+// ---------------------------------------------------------------------------
+
+model ModCase {
+  id         String    @id @default(cuid())
+  botId      String
+  guildId    String
+  caseNumber Int
+  action     String
+  targetId   String
+  targetTag  String?
+  actorId    String?
+  actorTag   String?
+  reason     String?
+  duration   Int?
+  expiresAt  DateTime?
+  active     Boolean   @default(true)
+  meta       Json?
+  createdAt  DateTime  @default(now())
+
+  bot   Bot    @relation(fields: [botId], references: [id], onDelete: Cascade)
+  actor User?  @relation("ModCaseActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@unique([botId, guildId, caseNumber])
+  @@index([botId, guildId, targetId])
+  @@index([expiresAt, active])
+  @@map("mod_cases")
+}
+
+model Warning {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  userId    String
+  actorId   String?
+  reason    String?
+  createdAt DateTime @default(now())
+
+  bot   Bot   @relation(fields: [botId], references: [id], onDelete: Cascade)
+  actor User? @relation("WarningActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([botId, guildId, userId])
+  @@map("warnings")
+}
+
+model UserNote {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  userId    String
+  authorId  String?
+  content   String
+  createdAt DateTime @default(now())
+
+  bot    Bot   @relation(fields: [botId], references: [id], onDelete: Cascade)
+  author User? @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([botId, guildId, userId])
+  @@map("user_notes")
+}
+
+// ---------------------------------------------------------------------------
+// Automod
+// ---------------------------------------------------------------------------
+
+model AutomodRule {
+  id          String   @id @default(cuid())
+  botId       String
+  guildId     String
+  rule        String
+  enabled     Boolean  @default(false)
+  rate        Int?
+  per         Int?
+  punishment  String   @default("[]")
+  config      Json?
+  updatedAt   DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, rule])
+  @@index([botId])
+  @@map("automod_rules")
+}
+
+model AutomodFilter {
+  id     String @id @default(cuid())
+  botId  String
+  guildId String
+  rule   String
+  kind   String
+  value  String
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, rule, kind, value])
+  @@index([botId, guildId, rule])
+  @@map("automod_filters")
+}
+
+model AutomodHoneypot {
+  id         String   @id @default(cuid())
+  botId      String
+  guildId    String
+  channelId  String
+  punishment String   @default("[]")
+  createdAt  DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, channelId])
+  @@map("automod_honeypots")
+}
+
+model AutopurgeChannel {
+  id         String   @id @default(cuid())
+  botId      String
+  guildId    String
+  channelId  String
+  messageType String  @default("all")
+  intervalS  Int      @default(3600)
+  keepLast   Int      @default(0)
+  enabled    Boolean  @default(true)
+  lastRunAt  DateTime?
+  createdAt  DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, channelId, messageType])
+  @@index([botId])
+  @@map("autopurge_channels")
+}
+
+// ---------------------------------------------------------------------------
+// Roles
+// ---------------------------------------------------------------------------
+
+model Autorole {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, roleId])
+  @@map("autoroles")
+}
+
+model TimedRole {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  roleId    String
+  delayS    Int
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, roleId])
+  @@map("timed_roles")
+}
+
+model TempRole {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  userId    String
+  roleId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([botId, guildId, userId])
+  @@index([expiresAt])
+  @@map("temp_roles")
+}
+
+model Rank {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  name      String
+  roleId    String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, name])
+  @@map("ranks")
+}
+
+model ReactionRoleMessage {
+  id          String   @id @default(cuid())
+  botId       String
+  guildId     String
+  channelId   String
+  messageId   String?
+  title       String?
+  description String?
+  type        String   @default("normal")
+  limitCount  Int?
+  linkedGroup String?
+  flags       Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bot   Bot                @relation(fields: [botId], references: [id], onDelete: Cascade)
+  pairs ReactionRolePair[]
+
+  @@index([botId, guildId])
+  @@index([messageId])
+  @@map("reaction_role_messages")
+}
+
+model ReactionRolePair {
+  id         String @id @default(cuid())
+  messageRef String
+  emoji      String
+  roleId     String
+  label      String?
+  style      String @default("reaction")
+  position   Int    @default(0)
+
+  message ReactionRoleMessage @relation(fields: [messageRef], references: [id], onDelete: Cascade)
+
+  @@index([messageRef])
+  @@unique([messageRef, emoji])
+  @@map("reaction_role_pairs")
+}
+
+// ---------------------------------------------------------------------------
+// Tags y triggers
+// ---------------------------------------------------------------------------
+
+model Tag {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  name      String
+  content   String
+  embed     Json?
+  ownerId   String?
+  uses      Int      @default(0)
+  modOnly   Boolean  @default(false)
+  nsfw      Boolean  @default(false)
+  shared    Boolean  @default(false)
+  publicId  String?  @unique
+  cooldown  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bot    Bot        @relation(fields: [botId], references: [id], onDelete: Cascade)
+  owner  User?      @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  aliases TagAlias[]
+
+  @@unique([botId, guildId, name])
+  @@index([botId, guildId])
+  @@map("tags")
+}
+
+model TagAlias {
+  id    String @id @default(cuid())
+  tagId String
+  name  String
+
+  tag Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([tagId, name])
+  @@map("tag_aliases")
+}
+
+model Trigger {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  pattern   String
+  type      String   @default("strict")
+  channelId String?
+  response  String
+  embed     Json?
+  ignore    Json?
+  roleId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([botId, guildId])
+  @@map("triggers")
+}
+
+// ---------------------------------------------------------------------------
+// Embeds
+// ---------------------------------------------------------------------------
+
+model EmbedMessage {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  channelId String
+  messageId String
+  json      Json
+  createdBy String?
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bot    Bot   @relation(fields: [botId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([botId, guildId])
+  @@index([messageId])
+  @@map("embed_messages")
+}
+
+// ---------------------------------------------------------------------------
+// Greetings
+// ---------------------------------------------------------------------------
+
+model GreetingConfig {
+  id              String   @id @default(cuid())
+  botId           String
+  guildId         String
+  welcomeChannel  String?
+  welcomeMessage  String?
+  welcomeEmbed    Json?
+  farewellChannel String?
+  farewellMessage String?
+  farewellEmbed   Json?
+  banMessage      String?
+  joinDm          String?
+  dmEnabled       Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId])
+  @@map("greeting_configs")
+}
+
+model Birthday {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  userId    String
+  day       Int
+  month     Int
+  year      Int?
+  timezone  String?
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([botId, guildId, userId])
+  @@index([month, day])
+  @@map("birthdays")
+}
+
+// ---------------------------------------------------------------------------
+// Starboard
+// ---------------------------------------------------------------------------
+
+model StarboardConfig {
+  id         String   @id @default(cuid())
+  botId      String
+  guildId    String
+  channelId  String?
+  emoji      String   @default("⭐")
+  threshold  Int      @default(3)
+  nsfw       Boolean  @default(false)
+  allowSelf  Boolean  @default(false)
+  autostar   Boolean  @default(false)
+  locked     Boolean  @default(false)
+  blacklist  String   @default("[]")
+  updatedAt  DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId])
+  @@map("starboard_configs")
+}
+
+model StarboardPost {
+  id            String   @id @default(cuid())
+  botId         String
+  guildId       String
+  sourceChannel String
+  sourceMessage String
+  boardMessage  String?
+  authorId      String
+  stars         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, sourceMessage])
+  @@index([botId, guildId])
+  @@map("starboard_posts")
+}
+
+// ---------------------------------------------------------------------------
+// Feeds y suscripciones sociales
+// ---------------------------------------------------------------------------
+
+model Feed {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  name      String
+  roleId    String
+  channelId String
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, name])
+  @@map("feeds")
+}
+
+model Autofeed {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  type      String
+  source    String
+  channelId String
+  template  String?
+  options   Json?
+  lastItemId String?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, type, source])
+  @@index([botId])
+  @@map("autofeeds")
+}
+
+model SocialSubscription {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  platform  String
+  account   String
+  channelId String
+  template  String?
+  liveState Boolean  @default(false)
+  lastVideo String?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, platform, account])
+  @@index([platform, account])
+  @@map("social_subscriptions")
+}
+
+// ---------------------------------------------------------------------------
+// Niveles
+// ---------------------------------------------------------------------------
+
+model LevelUser {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  userId    String
+  xp        BigInt   @default(0)
+  level     Int      @default(0)
+  voiceXp   BigInt   @default(0)
+  messages  Int      @default(0)
+  lastXpAt  DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([botId, guildId, userId])
+  @@index([guildId, xp])
+  @@map("level_users")
+}
+
+model LevelReward {
+  id     String @id @default(cuid())
+  botId  String
+  guildId String
+  level  Int
+  roleId String
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, level])
+  @@map("level_rewards")
+}
+
+model LevelCard {
+  id         String   @id @default(cuid())
+  botId      String
+  guildId    String?
+  userId     String?
+  background String?
+  color      String?
+  accent     String?
+  opacity    Int?
+  updatedAt  DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([botId, guildId, userId])
+  @@map("level_cards")
+}
+
+// ---------------------------------------------------------------------------
+// Sugerencias
+// ---------------------------------------------------------------------------
+
+model Suggestion {
+  id         String   @id @default(cuid())
+  botId      String
+  guildId    String
+  number     Int
+  authorId   String
+  content    String
+  anonymous  Boolean  @default(false)
+  status     String   @default("pending")
+  reason     String?
+  messageId  String?
+  channelId  String?
+  decidedBy  String?
+  decidedAt  DateTime?
+  createdAt  DateTime @default(now())
+
+  bot     Bot               @relation(fields: [botId], references: [id], onDelete: Cascade)
+  decider User?             @relation("SuggestionDecider", fields: [decidedBy], references: [id], onDelete: SetNull)
+  votes   SuggestionVote[]
+
+  @@unique([botId, guildId, number])
+  @@index([guildId, status])
+  @@map("suggestions")
+}
+
+model SuggestionVote {
+  id           String @id @default(cuid())
+  suggestionId String
+  userId       String
+  value        Int
+
+  suggestion Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+
+  @@unique([suggestionId, userId])
+  @@map("suggestion_votes")
+}
+
+// ---------------------------------------------------------------------------
+// Utilidades
+// ---------------------------------------------------------------------------
+
+model Reminder {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  userId    String
+  channelId String
+  content   String
+  dueAt     DateTime
+  repeatS   Int?
+  timezone  String?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([dueAt, completedAt])
+  @@index([botId, guildId, userId])
+  @@map("reminders")
+}
+
+model Giveaway {
+  id           String   @id @default(cuid())
+  botId        String
+  guildId      String
+  channelId    String
+  messageId    String?
+  prize        String
+  winners      Int      @default(1)
+  endsAt       DateTime
+  requirements Json?
+  status       String   @default("active")
+  hostId       String?
+  createdAt    DateTime @default(now())
+
+  bot     Bot              @relation(fields: [botId], references: [id], onDelete: Cascade)
+  entries GiveawayEntry[]
+
+  @@index([botId, guildId])
+  @@index([endsAt, status])
+  @@map("giveaways")
+}
+
+model GiveawayEntry {
+  id         String   @id @default(cuid())
+  giveawayId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  giveaway Giveaway @relation(fields: [giveawayId], references: [id], onDelete: Cascade)
+
+  @@unique([giveawayId, userId])
+  @@map("giveaway_entries")
+}
+
+model Poll {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  channelId String
+  messageId String?
+  question  String
+  multi     Boolean  @default(false)
+  closedAt  DateTime?
+  createdAt DateTime @default(now())
+
+  bot     Bot          @relation(fields: [botId], references: [id], onDelete: Cascade)
+  options PollOption[]
+
+  @@index([botId, guildId])
+  @@map("polls")
+}
+
+model PollOption {
+  id       String @id @default(cuid())
+  pollId   String
+  label    String
+  position Int    @default(0)
+  votes    Int    @default(0)
+
+  poll Poll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@index([pollId])
+  @@map("poll_options")
+}
+
+model StickyMessage {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  channelId String
+  content   String
+  embed     Json?
+  durationS Int      @default(86400)
+  lastMessageId String?
+  updatedAt DateTime @updatedAt
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, channelId])
+  @@map("sticky_messages")
+}
+
+model Highlight {
+  id        String   @id @default(cuid())
+  botId     String
+  guildId   String
+  userId    String
+  word      String
+  mode      String   @default("dm")
+  createdAt DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([botId, guildId, userId, word])
+  @@index([botId, guildId])
+  @@map("highlights")
+}
+
+model VoiceLink {
+  id         String   @id @default(cuid())
+  botId      String
+  guildId    String
+  channelId  String
+  roleId     String
+  createdAt  DateTime @default(now())
+
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, channelId])
+  @@map("voice_links")
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  botId     String?
+  guildId   String?
+  kind      String
+  filename  String
+  mimeType  String
+  size      Int
+  path      String
+  checksum  String?
+  createdAt DateTime @default(now())
+
+  bot Bot? @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([botId])
+  @@map("media_assets")
+}
