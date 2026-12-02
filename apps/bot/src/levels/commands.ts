@@ -165,6 +165,18 @@ export async function runLevelCommand(
 
     const member = await interaction.guild?.members.fetch(user.id).catch(() => null);
 
+    // El estilo propio del miembro tiene prioridad sobre el del servidor.
+    const [userCard, serverCard] = await Promise.all([
+      prisma.levelCard.findFirst({
+        where: { botId, guildId: recordId, userId: user.id },
+        select: { background: true, color: true, accent: true, opacity: true },
+      }),
+      prisma.levelCard.findFirst({
+        where: { botId, guildId: recordId, userId: null },
+        select: { background: true, color: true, accent: true, opacity: true },
+      }),
+    ]);
+
     const card = await renderLevelCard({
       username: member?.displayName ?? user.username,
       avatarUrl: user.displayAvatarURL({ extension: 'png', size: 256 }),
@@ -172,6 +184,8 @@ export async function runLevelCommand(
       current: progress.current,
       needed: progress.needed,
       rank: rank + 1,
+      userCard,
+      serverCard,
     });
 
     await interaction.reply({

@@ -1,4 +1,10 @@
 import { createCanvas, loadImage, type Image } from '@napi-rs/canvas';
+import {
+  normalizeHex,
+  opacityToAlpha,
+  resolveCardStyle,
+  type LevelCardStyle,
+} from '@betterbot/discord';
 
 export interface LevelCardInput {
   username: string;
@@ -7,14 +13,22 @@ export interface LevelCardInput {
   current: number;
   needed: number;
   rank: number;
+  /** Estilo propio del miembro, si tiene uno configurado. */
+  userCard?: LevelCardStyle | null;
+  /** Estilo del servidor, usado como respaldo. */
+  serverCard?: LevelCardStyle | null;
 }
 
 const WIDTH = 800;
 const HEIGHT = 220;
 
-async function fetchAvatar(url: string): Promise<Image | null> {
+async function fetchImage(url: string | null | undefined): Promise<Image | null> {
+  if (!url) {
+    return null;
+  }
+
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) {
       return null;
     }
@@ -38,10 +52,15 @@ function clipCircle(
 }
 
 /**
- * Genera la tarjeta de nivel como PNG. Si el avatar no se puede descargar, se
- * dibuja un círculo con la inicial del miembro.
+ * Genera la tarjeta de nivel como PNG. El estilo se resuelve con
+ * `resolveCardStyle`, de modo que el fondo y los colores del miembro tienen
+ * prioridad y el resto se hereda del servidor.
  */
 export async function renderLevelCard(input: LevelCardInput): Promise<Buffer> {
+  const style = resolveCardStyle(input.userCard ?? null, input.serverCard ?? null);
+  const accent = normalizeHex(style.accent, '#eef1f6');
+  const barColor = normalizeHex(style.color, '#5865f2');
+
   const canvas = createCanvas(WIDTH, HEIGHT);
   const context = canvas.getContext('2d');
 
@@ -51,10 +70,18 @@ export async function renderLevelCard(input: LevelCardInput): Promise<Buffer> {
   context.fillStyle = gradient;
   context.fillRect(0, 0, WIDTH, HEIGHT);
 
+  const background = await fetchImage(style.background);
+  if (background) {
+    context.save();
+    context.globalAlpha = opacityToAlpha(style.opacity);
+    context.drawImage(background, 0, 0, WIDTH, HEIGHT);
+    context.restore();
+  }
+
   context.fillStyle = '#191d27';
   context.fillRect(24, 24, WIDTH - 48, HEIGHT - 48);
 
-  const avatar = await fetchAvatar(input.avatarUrl);
+  const avatar = await fetchImage(input.avatarUrl);
   const centerX = 110;
   const centerY = HEIGHT / 2;
 
@@ -63,9 +90,9 @@ export async function renderLevelCard(input: LevelCardInput): Promise<Buffer> {
   if (avatar) {
     context.drawImage(avatar, centerX - 64, centerY - 64, 128, 128);
   } else {
-    context.fillStyle = '#5865f2';
+    context.fillStyle = barColor;
     context.fillRect(centerX - 64, centerY - 64, 128, 128);
-    context.fillStyle = '#eef1f6';
+    context.fillStyle = accent;
     context.font = 'bold 48px sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -73,13 +100,13 @@ export async function renderLevelCard(input: LevelCardInput): Promise<Buffer> {
   }
   context.restore();
 
-  context.strokeStyle = '#5865f2';
+  context.strokeStyle = barColor;
   context.lineWidth = 4;
   context.beginPath();
   context.arc(centerX, centerY, 64, 0, Math.PI * 2);
   context.stroke();
 
-  context.fillStyle = '#eef1f6';
+  context.fillStyle = accent;
   context.font = 'bold 34px sans-serif';
   context.textAlign = 'left';
   context.textBaseline = 'alphabetic';
@@ -102,7 +129,7 @@ export async function renderLevelCard(input: LevelCardInput): Promise<Buffer> {
   context.fill();
 
   if (ratio > 0) {
-    context.fillStyle = '#5865f2';
+    context.fillStyle = barColor;
     context.beginPath();
     context.roundRect(barX, barY, Math.max(barHeight, barWidth * ratio), barHeight, 11);
     context.fill();
