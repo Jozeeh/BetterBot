@@ -16,3 +16,14 @@ export { createBudget, checkBudget, consumeBudget, planPolling, chunk } from './
 export type { QuotaBudget, BudgetCheck, PollPlan } from './scheduling/quota';
 export { BOT_ONLY_JOB_KINDS, isBotOnlyJob } from './jobs';
 export type { BotOnlyJobKind } from './jobs';
+export {
+  generatePublicId,
+  normalizePublicId,
+  isValidPublicId,
+  parseShareUrl,
+  sharePath,
+  shareUrl,
+  isPubliclyVisible,
+  previewContent,
+} from './tags/sharing';
+export type { PublicTagView } from './tags/sharing';
