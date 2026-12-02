@@ -3,6 +3,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { clampInt } from '@/lib/forms';
 
 const ID_PATTERN = /^\d{5,25}$/;
 
@@ -30,8 +31,8 @@ export async function saveStarboard(
 
   const data = {
     channelId,
-    emoji: input.emoji.trim() || '⭐',
-    threshold: Math.max(1, Math.min(input.threshold, 100)),
+    emoji: input.emoji.trim().slice(0, 64) || '⭐',
+    threshold: clampInt(input.threshold, 1, 100, 3),
     nsfw: input.nsfw,
     allowSelf: input.allowSelf,
     autostar: input.autostar,

@@ -3,6 +3,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { clampInt } from '@/lib/forms';
 
 const ID_PATTERN = /^\d{5,25}$/;
 
@@ -28,7 +29,7 @@ export async function saveModerationSettings(
 
   const config = {
     reportChannelId,
-    warnThreshold: Math.max(0, Math.min(input.warnThreshold, 50)),
+    warnThreshold: clampInt(input.warnThreshold, 0, 50, 0),
   };
 
   await prisma.moduleSetting.upsert({

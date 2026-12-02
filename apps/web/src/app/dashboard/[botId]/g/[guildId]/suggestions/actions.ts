@@ -3,6 +3,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { clampInt } from '@/lib/forms';
 
 const ID_PATTERN = /^\d{5,25}$/;
 
@@ -30,7 +31,7 @@ export async function saveSuggestionConfig(
   const config = {
     channelId,
     moveChannelId: ID_PATTERN.test(input.moveChannelId.trim()) ? input.moveChannelId.trim() : null,
-    limit: Math.max(1, Math.min(input.limit, 100)),
+    limit: clampInt(input.limit, 1, 100, 5),
     anonymous: input.anonymous,
     dmAuthor: input.dmAuthor,
     editOriginal: input.editOriginal,
