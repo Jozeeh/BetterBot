@@ -5,6 +5,7 @@ import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
 
 const ID_PATTERN = /^\d{5,25}$/;
+const MAX_TIMED_ROLE_SECONDS = 365 * 24 * 3600;
 
 export async function addAutorole(
   botId: string,
@@ -67,6 +68,9 @@ export async function addTimedRole(
   }
   if (!Number.isFinite(delaySeconds) || delaySeconds < 60) {
     return { ok: false, error: 'El tiempo mínimo es de 60 segundos' };
+  }
+  if (delaySeconds > MAX_TIMED_ROLE_SECONDS) {
+    return { ok: false, error: 'El tiempo máximo es de un año' };
   }
 
   await prisma.timedRole.upsert({
