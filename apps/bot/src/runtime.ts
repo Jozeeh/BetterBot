@@ -10,6 +10,13 @@ import { LevelEvents } from './levels/events';
 import { ScheduledEvents } from './utilities/scheduled';
 import { TriggerEvents } from './content/triggers';
 import { ComponentEvents } from './community/components';
+import { StarboardEvents } from './starboard/events';
+import { HighlightEvents } from './utilities/highlights';
+import { VoiceLinkEvents } from './utilities/voicelink';
+import { BirthdayEvents } from './utilities/birthdays';
+import { FeedService } from './feeds/service';
+import { AutofeedPoller } from './feeds/autofeed';
+import { SocialPoller } from './feeds/social';
 
 export interface BotRecord {
   id: string;
@@ -42,6 +49,8 @@ export class BotRuntime {
   private readonly appKey: string;
   private readonly automod: AutomodDetector;
   private readonly scheduled: ScheduledEvents;
+  private readonly birthdays: BirthdayEvents;
+  private feedTimer?: NodeJS.Timeout;
   private heartbeatTimer?: NodeJS.Timeout;
 
   constructor(bot: BotRecord, appKey: string) {
@@ -49,6 +58,7 @@ export class BotRuntime {
     this.appKey = appKey;
     this.automod = new AutomodDetector(bot.id);
     this.scheduled = new ScheduledEvents(bot.id);
+    this.birthdays = new BirthdayEvents(bot.id);
     this.client = new Client({
       intents: INTENTS,
       partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.GuildMember],
@@ -82,6 +92,9 @@ export class BotRuntime {
     new LogEvents(bot.id).register(this.client);
     new LevelEvents(bot.id).register(this.client);
     new TriggerEvents(bot.id).register(this.client);
+    new StarboardEvents(bot.id).register(this.client);
+    new HighlightEvents(bot.id).register(this.client);
+    new VoiceLinkEvents(bot.id).register(this.client);
 
     const components = new ComponentEvents(bot.id);
     this.client.on('interactionCreate', (interaction) => {
@@ -118,7 +131,12 @@ export class BotRuntime {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = undefined;
     }
+    if (this.feedTimer) {
+      clearInterval(this.feedTimer);
+      this.feedTimer = undefined;
+    }
     this.scheduled.stop();
+    this.birthdays.stop();
     if (!this.client.isReady() && this.client.readyTimestamp === null) {
       return;
     }
@@ -146,6 +164,8 @@ export class BotRuntime {
     await this.syncGuilds();
     await this.registerCommands();
     this.scheduled.start(this.client);
+    this.birthdays.start(this.client);
+    this.startFeedPolling();
 
     this.heartbeatTimer = setInterval(() => {
       void this.sendHeartbeat();
@@ -261,6 +281,45 @@ export class BotRuntime {
         });
       }
     }
+  }
+
+  /**
+   * Arranca el sondeo de fuentes automáticas y redes sociales. La primera ronda
+   * se retrasa un minuto para no competir con la sincronización inicial.
+   */
+  private startFeedPolling(): void {
+    const feeds = new FeedService(this.bot.id);
+
+    const run = async () => {
+      const autofeeds = new AutofeedPoller(this.bot.id, feeds);
+      const social = new SocialPoller(this.bot.id, feeds);
+
+      const results = await Promise.allSettled([
+        autofeeds.run(this.client, 10),
+        social.pollTwitch(this.client),
+        social.pollYouTube(this.client),
+      ]);
+
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          logger.warn('Error en el sondeo de fuentes', {
+            botId: this.bot.id,
+            error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+          });
+        }
+      }
+    };
+
+    this.feedTimer = setInterval(
+      () => {
+        void run().catch(() => undefined);
+      },
+      5 * 60 * 1000,
+    );
+
+    setTimeout(() => {
+      void run().catch(() => undefined);
+    }, 60 * 1000);
   }
 
   private async sendHeartbeat(): Promise<void> {

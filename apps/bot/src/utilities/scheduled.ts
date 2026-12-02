@@ -1,5 +1,6 @@
 import type { Client } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
+import { republishStickies, shouldRepublish } from './sticky';
 
 /**
  * Ejecuta las acciones programadas que requieren acceso a Discord: recordatorios
@@ -31,6 +32,7 @@ export class ScheduledEvents {
   private async tick(client: Client): Promise<void> {
     await this.deliverReminders(client);
     await this.finishGiveaways(client);
+    await republishStickies(client, this.botId);
   }
 
   private async deliverReminders(client: Client): Promise<void> {
