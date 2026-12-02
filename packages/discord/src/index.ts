@@ -85,3 +85,25 @@ export {
   parseEmbedJson,
 } from './embeds/builder';
 export type { EmbedDraft, EmbedField, EmbedIssue, EmbedValidation } from './embeds/builder';
+export {
+  ChannelTypes,
+  isSnowflake,
+  parseMessageReference,
+  messageUrl,
+  computeChannelPermissions,
+  canSendEmbeds,
+  listSendableChannels,
+  isOwnMessage,
+  extractMessageEmbed,
+  buildEmbedMessagePayload,
+} from './embeds/messages';
+export type {
+  MessageReference,
+  ApiChannel,
+  ApiRole,
+  ApiMessage,
+  ApiPermissionOverwrite,
+  PermissionContext,
+  SendableChannel,
+  EmbedExtraction,
+} from './embeds/messages';
