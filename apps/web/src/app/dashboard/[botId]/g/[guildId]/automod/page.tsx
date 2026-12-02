@@ -3,6 +3,7 @@ import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { isPunishmentType, type Punishment } from '@betterbot/discord';
 import { AutomodForm, type AutomodRuleState } from './automod-form';
+import { AutomodChannelsForm } from './automod-channels-form';
 
 export default async function AutomodPage({
   params,
@@ -54,6 +55,30 @@ export default async function AutomodPage({
       <p className="mb-6 text-sm text-text-secondary">
         Reglas automáticas de moderación para {guild.name}.
       </p>
+      <AutomodChannelsForm
+        botId={botId}
+        guildDiscordId={guildId}
+        initial={{
+          honeypotChannels: honeypots.map((entry) => entry.channelId).join(', '),
+          mediaOnlyChannels:
+            (
+              (rules.find((rule) => rule.rule === 'mediaOnly')?.config ?? {}) as {
+                channels?: string[];
+              }
+            ).channels?.join(', ') ?? '',
+          honeypotPunishment: (() => {
+            try {
+              const parsed: unknown = JSON.parse(honeypots[0]?.punishment ?? '[]');
+              return Array.isArray(parsed) && parsed[0] && typeof parsed[0] === 'object'
+                ? String((parsed[0] as { type?: string }).type ?? 'delete')
+                : 'delete';
+            } catch {
+              return 'delete';
+            }
+          })(),
+        }}
+      />
+
       <AutomodForm
         botId={botId}
         guildDiscordId={guildId}
