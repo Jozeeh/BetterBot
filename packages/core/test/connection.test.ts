@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildConnectionString, maskConnectionString } from '../src/database/connection.js';
+import { buildConnectionString, maskConnectionString } from '../src/database/connection';
 
 describe('buildConnectionString', () => {
   it('genera una cadena de SQLite a partir de una ruta', () => {

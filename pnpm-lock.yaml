@@ -231,6 +231,9 @@ importers:
       '@betterbot/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@betterbot/discord':
+        specifier: workspace:*
+        version: link:../../packages/discord
       '@betterbot/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
