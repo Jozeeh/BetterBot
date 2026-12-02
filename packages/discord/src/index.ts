@@ -33,3 +33,18 @@ export {
   unsafeAttachments,
 } from './automod/evaluate';
 export type { MessageSnapshot, EnabledRule, Violation, EvaluationInput } from './automod/evaluate';
+export {
+  planDistribution,
+  fitsSingleMessage,
+  totalMessages,
+  normalizeEmoji,
+  isCustomEmoji,
+} from './roles/distribution';
+export type { RolePair, DistributionPlan } from './roles/distribution';
+export {
+  reactionRoleTypes,
+  behaviorFor,
+  isReactionRoleType,
+  planRoleChange,
+} from './roles/behavior';
+export type { ReactionRoleType, ReactionRoleBehavior, InteractionPlan } from './roles/behavior';
