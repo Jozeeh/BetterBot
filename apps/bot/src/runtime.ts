@@ -55,6 +55,7 @@ export class BotRuntime {
   private readonly birthdays: BirthdayEvents;
   private readonly jobs: BotJobConsumer;
   private feedTimer?: NodeJS.Timeout;
+  private feedWarmupTimer?: NodeJS.Timeout;
   private heartbeatTimer?: NodeJS.Timeout;
 
   constructor(bot: BotRecord, appKey: string) {
@@ -141,6 +142,10 @@ export class BotRuntime {
     if (this.feedTimer) {
       clearInterval(this.feedTimer);
       this.feedTimer = undefined;
+    }
+    if (this.feedWarmupTimer) {
+      clearTimeout(this.feedWarmupTimer);
+      this.feedWarmupTimer = undefined;
     }
     this.scheduled.stop();
     this.birthdays.stop();
@@ -326,7 +331,8 @@ export class BotRuntime {
       5 * 60 * 1000,
     );
 
-    setTimeout(() => {
+    this.feedWarmupTimer = setTimeout(() => {
+      this.feedWarmupTimer = undefined;
       void run().catch(() => undefined);
     }, 60 * 1000);
   }

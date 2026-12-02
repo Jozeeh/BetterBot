@@ -3,6 +3,8 @@ import { prisma } from '@betterbot/db/client';
 import { loadLevelConfig, levelFromXp, randomXp } from './commands';
 
 const COOLDOWN_MS = 60_000;
+/** Número de entradas a partir del cual se purgan los enfriamientos vencidos. */
+const COOLDOWN_PRUNE_SIZE = 5_000;
 
 /**
  * Otorga experiencia por mensaje respetando el enfriamiento por miembro y
@@ -20,6 +22,19 @@ export class LevelEvents {
     client.on('messageCreate', (message) => {
       void this.onMessage(message).catch(() => undefined);
     });
+  }
+
+  /** Elimina los enfriamientos que ya han vencido. */
+  pruneCooldowns(now: number): void {
+    for (const [key, last] of this.cooldowns) {
+      if (now - last >= COOLDOWN_MS) {
+        this.cooldowns.delete(key);
+      }
+    }
+  }
+
+  get cooldownCount(): number {
+    return this.cooldowns.size;
   }
 
   private async onMessage(message: Message): Promise<void> {
@@ -47,6 +62,9 @@ export class LevelEvents {
       return;
     }
     this.cooldowns.set(key, now);
+    if (this.cooldowns.size > COOLDOWN_PRUNE_SIZE) {
+      this.pruneCooldowns(now);
+    }
 
     const amount = randomXp();
     const before = await prisma.levelUser.findUnique({
