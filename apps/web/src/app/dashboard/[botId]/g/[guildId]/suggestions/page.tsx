@@ -18,7 +18,7 @@ export default async function SuggestionsPage({
       where: { botId, guildId: guild.id },
       orderBy: { createdAt: 'desc' },
       take: 50,
-      include: { _count: { select: { votes: true } } },
+      include: { votes: { select: { value: true } } },
     }),
   ]);
 
@@ -37,7 +37,8 @@ export default async function SuggestionsPage({
     content: record.content,
     status: record.status,
     authorId: record.authorId,
-    votes: record._count.votes,
+    votes: record.votes.filter((vote) => vote.value > 0).length,
+    downvotes: record.votes.filter((vote) => vote.value < 0).length,
     createdAt: record.createdAt.toISOString(),
   }));
 

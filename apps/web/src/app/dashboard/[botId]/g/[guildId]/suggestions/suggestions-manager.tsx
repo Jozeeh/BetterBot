@@ -11,6 +11,7 @@ export interface SuggestionEntry {
   status: string;
   authorId: string;
   votes: number;
+  downvotes: number;
   createdAt: string;
 }
 
@@ -167,7 +168,7 @@ export function SuggestionsManager({
                       #{entry.number} — {entry.content}
                     </p>
                     <p className="mt-0.5 text-xs text-text-muted">
-                      {entry.votes} votos · autor {entry.authorId}
+                      A favor: {entry.votes} · En contra: {entry.downvotes} · autor {entry.authorId}
                     </p>
                   </div>
                   <Badge tone={STATUS_TONES[entry.status] ?? 'neutral'}>
