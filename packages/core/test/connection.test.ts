@@ -57,9 +57,7 @@ describe('buildConnectionString', () => {
   });
 
   it('exige host y usuario en proveedores de red', () => {
-    expect(() =>
-      buildConnectionString({ provider: 'mysql', database: 'betterbot' }),
-    ).toThrow();
+    expect(() => buildConnectionString({ provider: 'mysql', database: 'betterbot' })).toThrow();
   });
 });
 

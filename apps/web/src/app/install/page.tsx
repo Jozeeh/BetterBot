@@ -43,7 +43,10 @@ export default async function RequirementsPage() {
         steps={STEP_ORDER.map((key) => ({ key, label: dict.install.steps[key] }))}
         current={0}
       />
-      <Card title={dict.install.requirements.title} description={dict.install.requirements.description}>
+      <Card
+        title={dict.install.requirements.title}
+        description={dict.install.requirements.description}
+      >
         <ul className="divide-y divide-border-subtle">
           {checks.map((check) => (
             <li key={check.key} className="flex items-start justify-between gap-4 py-3">
@@ -64,9 +67,7 @@ export default async function RequirementsPage() {
                     : 'mt-0.5 rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-medium text-danger'
                 }
               >
-                {check.passed
-                  ? dict.install.requirements.passed
-                  : dict.install.requirements.failed}
+                {check.passed ? dict.install.requirements.passed : dict.install.requirements.failed}
               </span>
             </li>
           ))}

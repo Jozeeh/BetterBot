@@ -40,7 +40,9 @@ export default async function AccountPage() {
       redirect('/install');
     }
 
-    const email = String(formData.get('email') ?? '').trim().toLowerCase();
+    const email = String(formData.get('email') ?? '')
+      .trim()
+      .toLowerCase();
     const username = String(formData.get('username') ?? '').trim();
     const passwordHash = await hashPasswordForStorage(String(formData.get('password') ?? ''));
 

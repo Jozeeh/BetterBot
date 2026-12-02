@@ -93,7 +93,12 @@ export async function provisionDatabase(params: {
   }
 
   const prismaCli = resolvePrismaCli();
-  const push = await run(process.execPath, [prismaCli, 'db', 'push', '--skip-generate'], dbDir, env);
+  const push = await run(
+    process.execPath,
+    [prismaCli, 'db', 'push', '--skip-generate'],
+    dbDir,
+    env,
+  );
   if (push.code !== 0) {
     return push;
   }

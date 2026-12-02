@@ -18,7 +18,11 @@ export async function testConnectionAction(
   input: TestConnectionInput,
 ): Promise<{ ok: boolean; message: string }> {
   try {
-    if (input.provider !== 'sqlite' && input.provider !== 'postgresql' && input.provider !== 'mysql') {
+    if (
+      input.provider !== 'sqlite' &&
+      input.provider !== 'postgresql' &&
+      input.provider !== 'mysql'
+    ) {
       return { ok: false, message: 'Proveedor no soportado' };
     }
 

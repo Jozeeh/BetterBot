@@ -1,4 +1,9 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+} from 'react';
 
 function classes(...values: Array<string | false | null | undefined>): string {
   return values.filter(Boolean).join(' ');
@@ -9,7 +14,8 @@ type ButtonSize = 'sm' | 'md' | 'lg';
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-white hover:bg-accent-hover',
-  secondary: 'bg-surface-overlay text-text-primary border border-border-strong hover:bg-surface-raised',
+  secondary:
+    'bg-surface-overlay text-text-primary border border-border-strong hover:bg-surface-raised',
   ghost: 'text-text-secondary hover:text-text-primary hover:bg-surface-overlay',
   danger: 'bg-danger text-white hover:opacity-90',
 };
@@ -134,10 +140,7 @@ export interface CardProps {
 export function Card({ title, description, children, className }: CardProps) {
   return (
     <section
-      className={classes(
-        'rounded-lg border border-border-subtle bg-surface-raised p-6',
-        className,
-      )}
+      className={classes('rounded-lg border border-border-subtle bg-surface-raised p-6', className)}
     >
       {title && (
         <header className="mb-4">

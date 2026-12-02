@@ -7,13 +7,7 @@ export interface InstallStepItem {
   label: string;
 }
 
-export function StepIndicator({
-  steps,
-  current,
-}: {
-  steps: InstallStepItem[];
-  current: number;
-}) {
+export function StepIndicator({ steps, current }: { steps: InstallStepItem[]; current: number }) {
   return (
     <ol className="flex flex-wrap items-center gap-2 text-xs">
       {steps.map((step, index) => {
@@ -33,11 +27,7 @@ export function StepIndicator({
               {index + 1}
             </span>
             <span
-              className={
-                state === 'current'
-                  ? 'font-medium text-text-primary'
-                  : 'text-text-muted'
-              }
+              className={state === 'current' ? 'font-medium text-text-primary' : 'text-text-muted'}
             >
               {step.label}
             </span>

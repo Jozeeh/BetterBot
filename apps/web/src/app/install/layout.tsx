@@ -9,7 +9,9 @@ export default function InstallLayout({ children }: { children: ReactNode }) {
             <span className="flex size-8 items-center justify-center rounded-md bg-accent text-sm font-bold text-white">
               BB
             </span>
-            <span className="text-sm font-semibold tracking-tight text-text-primary">BetterBot</span>
+            <span className="text-sm font-semibold tracking-tight text-text-primary">
+              BetterBot
+            </span>
           </div>
           <span className="text-xs uppercase tracking-widest text-text-muted">Instalación</span>
         </div>

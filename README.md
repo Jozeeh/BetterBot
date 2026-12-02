@@ -46,10 +46,10 @@ Al finalizar se crea `data/install.lock`, que impide volver a ejecutar el asiste
 
 ## Modos de ejecución
 
-| Modo | Procesos | Base de datos | Redis | Recomendado para |
-| --- | --- | --- | --- | --- |
-| Ligero | 1 | SQLite | No | Instancias pequeñas |
-| Escalable | 3 o más | PostgreSQL o MySQL | Sí | Producción |
+| Modo      | Procesos | Base de datos      | Redis | Recomendado para    |
+| --------- | -------- | ------------------ | ----- | ------------------- |
+| Ligero    | 1        | SQLite             | No    | Instancias pequeñas |
+| Escalable | 3 o más  | PostgreSQL o MySQL | Sí    | Producción          |
 
 El modo se elige durante la instalación y puede cambiarse después desde la administración.
 
@@ -68,35 +68,35 @@ users ─────┬─── sessions
 
 Módulos con tablas propias:
 
-| Área | Tablas |
-| --- | --- |
-| Registros | `log_configs`, `log_entries`, `mod_logs` |
-| Moderación | `mod_cases`, `warnings`, `user_notes` |
-| Automatización | `automod_rules`, `automod_filters`, `automod_honeypots`, `autopurge_channels` |
-| Roles | `autoroles`, `timed_roles`, `temp_roles`, `ranks`, `reaction_role_messages`, `reaction_role_pairs` |
-| Contenido | `tags`, `tag_aliases`, `triggers`, `embed_messages` |
-| Bienvenidas | `greeting_configs`, `birthdays` |
-| Destacados | `starboard_configs`, `starboard_posts` |
-| Fuentes externas | `feeds`, `autofeeds`, `social_subscriptions` |
-| Niveles | `level_users`, `level_rewards`, `level_cards` |
-| Comunidad | `suggestions`, `suggestion_votes` |
-| Utilidades | `reminders`, `giveaways`, `giveaway_entries`, `polls`, `poll_options`, `sticky_messages`, `highlights`, `voice_links` |
-| Instancia | `instance_settings`, `instance_limits`, `integration_credentials`, `audit_logs`, `jobs`, `media_assets` |
+| Área             | Tablas                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Registros        | `log_configs`, `log_entries`, `mod_logs`                                                                              |
+| Moderación       | `mod_cases`, `warnings`, `user_notes`                                                                                 |
+| Automatización   | `automod_rules`, `automod_filters`, `automod_honeypots`, `autopurge_channels`                                         |
+| Roles            | `autoroles`, `timed_roles`, `temp_roles`, `ranks`, `reaction_role_messages`, `reaction_role_pairs`                    |
+| Contenido        | `tags`, `tag_aliases`, `triggers`, `embed_messages`                                                                   |
+| Bienvenidas      | `greeting_configs`, `birthdays`                                                                                       |
+| Destacados       | `starboard_configs`, `starboard_posts`                                                                                |
+| Fuentes externas | `feeds`, `autofeeds`, `social_subscriptions`                                                                          |
+| Niveles          | `level_users`, `level_rewards`, `level_cards`                                                                         |
+| Comunidad        | `suggestions`, `suggestion_votes`                                                                                     |
+| Utilidades       | `reminders`, `giveaways`, `giveaway_entries`, `polls`, `poll_options`, `sticky_messages`, `highlights`, `voice_links` |
+| Instancia        | `instance_settings`, `instance_limits`, `integration_credentials`, `audit_logs`, `jobs`, `media_assets`               |
 
 Las migraciones se generan con Prisma y se aplican automáticamente durante la instalación.
 
 ## Variables de entorno
 
-| Variable | Descripción | Predeterminado |
-| --- | --- | --- |
-| `DATABASE_URL` | Cadena de conexión a la base de datos | — |
-| `DATABASE_PROVIDER` | `sqlite`, `mysql` o `postgresql` | `postgresql` |
-| `APP_URL` | Dirección pública de la instancia | `http://localhost:3000` |
-| `APP_KEY` | Clave de cifrado para datos sensibles | Generada en la instalación |
-| `DATA_DIR` | Directorio de datos de la instancia | `data` |
-| `STORAGE_DIR` | Directorio de archivos subidos | `storage` |
-| `REDIS_URL` | Conexión a Redis (modo escalable) | — |
-| `INSTANCE_MODE` | `lite` o `scale` | `lite` |
+| Variable            | Descripción                           | Predeterminado             |
+| ------------------- | ------------------------------------- | -------------------------- |
+| `DATABASE_URL`      | Cadena de conexión a la base de datos | —                          |
+| `DATABASE_PROVIDER` | `sqlite`, `mysql` o `postgresql`      | `postgresql`               |
+| `APP_URL`           | Dirección pública de la instancia     | `http://localhost:3000`    |
+| `APP_KEY`           | Clave de cifrado para datos sensibles | Generada en la instalación |
+| `DATA_DIR`          | Directorio de datos de la instancia   | `data`                     |
+| `STORAGE_DIR`       | Directorio de archivos subidos        | `storage`                  |
+| `REDIS_URL`         | Conexión a Redis (modo escalable)     | —                          |
+| `INSTANCE_MODE`     | `lite` o `scale`                      | `lite`                     |
 
 ## Desarrollo
 

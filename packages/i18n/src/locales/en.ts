@@ -98,8 +98,7 @@ const dictionary = {
     },
     integrations: {
       title: 'Integrations',
-      description:
-        'Optional keys for Twitch and YouTube notifications. You can add them later.',
+      description: 'Optional keys for Twitch and YouTube notifications. You can add them later.',
       twitch: 'Twitch',
       twitchClientId: 'Client ID',
       twitchClientSecret: 'Client Secret',

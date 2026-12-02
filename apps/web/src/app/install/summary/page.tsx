@@ -66,9 +66,7 @@ export default async function SummaryPage({
     { label: t.administrator, value: state?.account?.email ?? t.none },
     {
       label: t.instance,
-      value: state?.instance
-        ? `${state.instance.name} · ${state.instance.mode}`
-        : t.none,
+      value: state?.instance ? `${state.instance.name} · ${state.instance.mode}` : t.none,
     },
     {
       label: t.bot,

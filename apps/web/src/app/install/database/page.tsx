@@ -39,7 +39,8 @@ export default async function DatabasePage() {
     }
 
     const provider = formData.get('provider');
-    const type = provider === 'mysql' ? 'mysql' : provider === 'postgresql' ? 'postgresql' : 'sqlite';
+    const type =
+      provider === 'mysql' ? 'mysql' : provider === 'postgresql' ? 'postgresql' : 'sqlite';
 
     const url = buildConnectionString({
       provider: type,

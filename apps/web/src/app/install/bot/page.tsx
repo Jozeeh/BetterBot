@@ -49,9 +49,7 @@ export default async function BotPage() {
       pendingSecrets: {
         ...current.pendingSecrets,
         ...(token ? { botToken: token } : {}),
-        ...(formData.get('publicKey')
-          ? { botPublicKey: String(formData.get('publicKey')) }
-          : {}),
+        ...(formData.get('publicKey') ? { botPublicKey: String(formData.get('publicKey')) } : {}),
         ...(formData.get('clientSecret')
           ? { botClientSecret: String(formData.get('clientSecret')) }
           : {}),

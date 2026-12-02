@@ -38,7 +38,10 @@ function buildEnvFile(state: InstallState, appKey: string): string {
   return `${lines.join('\n')}\n`;
 }
 
-async function applySchema(databaseUrl: string, provider: 'postgresql' | 'mysql' | 'sqlite'): Promise<void> {
+async function applySchema(
+  databaseUrl: string,
+  provider: 'postgresql' | 'mysql' | 'sqlite',
+): Promise<void> {
   const { provisionDatabase } = await import('./provision');
   const result = await provisionDatabase({ provider, url: databaseUrl });
 

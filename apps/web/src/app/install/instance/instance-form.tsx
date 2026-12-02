@@ -23,7 +23,13 @@ interface Labels {
   smtpFrom: string;
 }
 
-export function InstanceForm({ labels, action }: { labels: Labels; action: (formData: FormData) => void }) {
+export function InstanceForm({
+  labels,
+  action,
+}: {
+  labels: Labels;
+  action: (formData: FormData) => void;
+}) {
   const [mode, setMode] = useState<'lite' | 'scale'>('lite');
 
   return (
@@ -32,7 +38,13 @@ export function InstanceForm({ labels, action }: { labels: Labels; action: (form
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Input name="name" label={labels.name} defaultValue="BetterBot" required />
-        <Input name="url" label={labels.url} type="url" defaultValue="http://localhost:3000" required />
+        <Input
+          name="url"
+          label={labels.url}
+          type="url"
+          defaultValue="http://localhost:3000"
+          required
+        />
         <Input name="timezone" label={labels.timezone} defaultValue="Europe/Madrid" required />
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-text-primary">{labels.storage}</span>
@@ -50,8 +62,16 @@ export function InstanceForm({ labels, action }: { labels: Labels; action: (form
         <span className="mb-2 block text-sm font-medium text-text-primary">{labels.mode}</span>
         <div className="grid gap-3 sm:grid-cols-2">
           {[
-            { value: 'lite' as const, label: labels.modeLite, description: labels.modeLiteDescription },
-            { value: 'scale' as const, label: labels.modeScale, description: labels.modeScaleDescription },
+            {
+              value: 'lite' as const,
+              label: labels.modeLite,
+              description: labels.modeLiteDescription,
+            },
+            {
+              value: 'scale' as const,
+              label: labels.modeScale,
+              description: labels.modeScaleDescription,
+            },
           ].map((option) => {
             const active = mode === option.value;
             return (
@@ -81,7 +101,12 @@ export function InstanceForm({ labels, action }: { labels: Labels; action: (form
           <Input name="smtpHost" label={labels.smtpHost} />
           <Input name="smtpPort" label={labels.smtpPort} type="number" placeholder="587" />
           <Input name="smtpUser" label={labels.smtpUser} autoComplete="off" />
-          <Input name="smtpPassword" label={labels.smtpPassword} type="password" autoComplete="off" />
+          <Input
+            name="smtpPassword"
+            label={labels.smtpPassword}
+            type="password"
+            autoComplete="off"
+          />
           <Input name="smtpFrom" label={labels.smtpFrom} type="email" className="sm:col-span-2" />
         </div>
         <p className="text-xs text-text-muted">Puedes configurar el correo más adelante.</p>

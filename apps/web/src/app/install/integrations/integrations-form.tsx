@@ -37,7 +37,12 @@ export function IntegrationsForm({
 
       <fieldset className="space-y-4 rounded-lg border border-border-subtle p-4">
         <legend className="px-1 text-sm font-medium text-text-primary">{labels.youtube}</legend>
-        <Input name="youtubeApiKey" label={labels.youtubeApiKey} type="password" autoComplete="off" />
+        <Input
+          name="youtubeApiKey"
+          label={labels.youtubeApiKey}
+          type="password"
+          autoComplete="off"
+        />
       </fieldset>
 
       <div className="flex items-center justify-between">
