@@ -46,7 +46,7 @@ export function prefixCommands(): RESTPostAPIChatInputApplicationCommandsJSONBod
   return [prefix];
 }
 
-async function readPrefixes(guildRecordId: string): Promise<string[]> {
+export async function readPrefixes(guildRecordId: string): Promise<string[]> {
   const config = await prisma.guildConfig.findUnique({
     where: { guildId: guildRecordId },
     select: { prefixes: true },

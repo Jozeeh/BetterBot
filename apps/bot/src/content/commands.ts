@@ -28,7 +28,7 @@ async function reply(interaction: ChatInputCommandInteraction, content: string):
  * Busca un tag por nombre o por alias. Carga los nombres y alias del servidor y
  * delega la decisión en `resolveTagName`, que prioriza el nombre del tag.
  */
-async function resolveTag(
+export async function resolveTag(
   guildRecordId: string,
   requested: string,
 ): Promise<{

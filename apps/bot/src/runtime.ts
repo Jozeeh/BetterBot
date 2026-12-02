@@ -9,6 +9,7 @@ import { LogEvents } from './logging/events';
 import { LevelEvents } from './levels/events';
 import { ScheduledEvents } from './utilities/scheduled';
 import { TriggerEvents } from './content/triggers';
+import { PrefixTagEvents } from './content/prefix-tags';
 import { ComponentEvents } from './community/components';
 import { StarboardEvents } from './starboard/events';
 import { HighlightEvents } from './utilities/highlights';
@@ -96,6 +97,7 @@ export class BotRuntime {
     new LogEvents(bot.id).register(this.client);
     new LevelEvents(bot.id).register(this.client);
     new TriggerEvents(bot.id).register(this.client);
+    new PrefixTagEvents(bot.id).register(this.client);
     new StarboardEvents(bot.id).register(this.client);
     new HighlightEvents(bot.id).register(this.client);
     new VoiceLinkEvents(bot.id).register(this.client);
