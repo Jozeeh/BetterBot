@@ -2,6 +2,7 @@ import { PrismaClient as PostgresClient } from '../generated/postgresql/index.js
 import { PrismaClient as MysqlClient } from '../generated/mysql/index.js';
 import { PrismaClient as SqliteClient } from '../generated/sqlite/index.js';
 import { isAbsolute, resolve } from 'node:path';
+import { loadRuntimeEnv } from './env.js';
 
 export type PrismaClient = InstanceType<typeof PostgresClient>;
 export type DatabaseProvider = 'postgresql' | 'mysql' | 'sqlite';
@@ -23,11 +24,6 @@ export function normalizeDatabaseUrl(provider: DatabaseProvider, url: string): s
   return `file:${resolve(process.cwd(), path)}`;
 }
 
-declare global {
-  // eslint-disable-next-line no-var
-  var __betterbotPrisma: PrismaClient | undefined;
-}
-
 function resolveProvider(): DatabaseProvider {
   const provider = process.env.DATABASE_PROVIDER ?? 'postgresql';
   if (provider !== 'postgresql' && provider !== 'mysql' && provider !== 'sqlite') {
@@ -37,6 +33,8 @@ function resolveProvider(): DatabaseProvider {
 }
 
 function createClient(): PrismaClient {
+  loadRuntimeEnv();
+
   const log =
     process.env.NODE_ENV === 'development'
       ? [
@@ -62,16 +60,49 @@ function createClient(): PrismaClient {
   }
 }
 
-export const prisma: PrismaClient = global.__betterbotPrisma ?? createClient();
+let instance: PrismaClient | null = null;
 
-if (process.env.NODE_ENV !== 'production') {
-  global.__betterbotPrisma = prisma;
+function getInstance(): PrismaClient {
+  if (!instance) {
+    instance = createClient();
+  }
+  return instance;
+}
+
+/**
+ * El cliente se crea de forma perezosa para que la primera petición tras la
+ * instalación use la configuración recién escrita en .env.
+ */
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, property, receiver) {
+    const client = getInstance();
+    const value = Reflect.get(client, property, receiver);
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
+  has(_target, property) {
+    return property in getInstance();
+  },
+});
+
+/**
+ * Descarta el cliente actual para que la siguiente operación vuelva a leer la
+ * configuración. Se usa al finalizar la instalación.
+ */
+export async function resetPrismaClient(): Promise<void> {
+  if (instance) {
+    await instance.$disconnect().catch(() => undefined);
+    instance = null;
+  }
 }
 
 export function getDatabaseProvider(): DatabaseProvider {
+  loadRuntimeEnv();
   return resolveProvider();
 }
 
 export async function disconnect(): Promise<void> {
-  await prisma.$disconnect();
+  if (instance) {
+    await instance.$disconnect();
+    instance = null;
+  }
 }
