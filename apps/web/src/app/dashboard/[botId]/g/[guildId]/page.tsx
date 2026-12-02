@@ -96,15 +96,30 @@ export default async function GuildPage({
         <ul className="grid gap-2 sm:grid-cols-2">
           {modules.map((module) => {
             const setting = guild.moduleSettings.find((item) => item.module === module.key);
-            return (
-              <li
-                key={module.key}
-                className="flex items-center justify-between rounded-md border border-border-subtle bg-surface-raised px-4 py-3"
-              >
+            const href =
+              module.key === 'automod' ? `/dashboard/${botId}/g/${guildId}/automod` : null;
+
+            const content = (
+              <>
                 <span className="text-sm text-text-primary">{module.label}</span>
                 <Badge tone={setting?.enabled ? 'success' : 'neutral'}>
                   {setting?.enabled ? 'Activo' : 'Inactivo'}
                 </Badge>
+              </>
+            );
+
+            return (
+              <li
+                key={module.key}
+                className="rounded-md border border-border-subtle bg-surface-raised transition-colors hover:border-border-strong"
+              >
+                {href ? (
+                  <a href={href} className="flex items-center justify-between px-4 py-3">
+                    {content}
+                  </a>
+                ) : (
+                  <div className="flex items-center justify-between px-4 py-3">{content}</div>
+                )}
               </li>
             );
           })}
