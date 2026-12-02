@@ -76,3 +76,12 @@ export {
   describeCharacters,
 } from './utilities/info';
 export type { PermissionSummary, ServerInfoInput, CharacterInfo } from './utilities/info';
+export {
+  validateEmbed,
+  countEmbedCharacters,
+  toColorNumber,
+  toColorHex,
+  toDiscordEmbed,
+  parseEmbedJson,
+} from './embeds/builder';
+export type { EmbedDraft, EmbedField, EmbedIssue, EmbedValidation } from './embeds/builder';
