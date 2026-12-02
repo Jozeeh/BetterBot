@@ -52,7 +52,7 @@ async function reply(interaction: ChatInputCommandInteraction, content: string):
 
 export function levelCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
   const rank = new SlashCommandBuilder()
-    .setName('rank')
+    .setName('nivel')
     .setDescription('Muestra tu nivel en el servidor')
     .addUserOption((option) => option.setName('miembro').setDescription('Miembro'))
     .toJSON();
@@ -135,7 +135,7 @@ export async function runLevelCommand(
   interaction: ChatInputCommandInteraction,
 ): Promise<boolean> {
   const name = interaction.commandName;
-  if (!['rank', 'leaderboard', 'level'].includes(name)) {
+  if (!['nivel', 'leaderboard', 'level'].includes(name)) {
     return false;
   }
 
@@ -150,7 +150,7 @@ export async function runLevelCommand(
     return true;
   }
 
-  if (name === 'rank') {
+  if (name === 'nivel') {
     const user = interaction.options.getUser('miembro') ?? interaction.user;
     const record = await prisma.levelUser.findUnique({
       where: { botId_guildId_userId: { botId, guildId: recordId, userId: user.id } },

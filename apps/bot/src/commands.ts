@@ -7,6 +7,7 @@ import { commands, getCommand } from '@betterbot/discord';
 import { prisma } from '@betterbot/db/client';
 import { moderationCommands, runModerationCommand } from './moderation/commands';
 import { roleCommands, runRoleCommand } from './roles/commands';
+import { rankCommands, bulkRoleCommands, runRankCommand } from './roles/rank-commands';
 import { contentCommands, runContentCommand } from './content/commands';
 import { prefixCommands, runPrefixCommand } from './content/prefix';
 import { communityCommands, runCommunityCommand } from './community/commands';
@@ -118,6 +119,8 @@ const handlers: Record<string, Handler> = {
 const moduleCommands: Array<() => RESTPostAPIChatInputApplicationCommandsJSONBody[]> = [
   moderationCommands,
   roleCommands,
+  rankCommands,
+  bulkRoleCommands,
   contentCommands,
   prefixCommands,
   communityCommands,
@@ -130,6 +133,7 @@ const runners: Array<
 > = [
   runModerationCommand,
   runRoleCommand,
+  runRankCommand,
   runContentCommand,
   runPrefixCommand,
   runCommunityCommand,
@@ -144,8 +148,11 @@ export function registeredCommands(): RESTPostAPIChatInputApplicationCommandsJSO
   const dynamic = moduleCommands.flatMap((factory) => factory());
   const dynamicNames = new Set(dynamic.map((command) => command.name));
 
+  // `rank` lo genera el módulo de rangos, no el catálogo estático.
+  const skipStatic = new Set([...dynamicNames, 'rank']);
+
   const basic = commands
-    .filter((command) => command.implemented && !dynamicNames.has(command.name))
+    .filter((command) => command.implemented && !skipStatic.has(command.name))
     .map((command) => {
       const handler = handlers[command.name];
       if (!handler) {
