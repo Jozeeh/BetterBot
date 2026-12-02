@@ -27,14 +27,13 @@ export const GUILD_MODULE_KEYS = [
 export type GuildModuleKey = (typeof GUILD_MODULE_KEYS)[number];
 
 /**
- * Módulos que se consideran siempre activos. El núcleo de moderación (ban,
- * kick, timeout, warns, purge y casos) es imprescindible para administrar un
- * servidor y no debe quedar inutilizado por una configuración por defecto, de
- * modo que no se puede desactivar. Los comandos básicos (`help`, `ping`,
- * `config`, `prefix`) y los informativos no pertenecen a ningún módulo y
- * tampoco se filtran.
+ * Módulos que no se pueden desactivar. Un servidor puede delegar una función en
+ * otro bot (por ejemplo la moderación en MEE6), así que ningún módulo del
+ * proyecto es obligatorio: este conjunto queda vacío a propósito. Los comandos
+ * básicos (`help`, `ping`, `config`, `prefix`) y los informativos no pertenecen a
+ * ningún módulo y tampoco se filtran.
  */
-export const ALWAYS_ENABLED_MODULES: ReadonlySet<GuildModuleKey> = new Set(['moderation']);
+export const ALWAYS_ENABLED_MODULES: ReadonlySet<GuildModuleKey> = new Set<GuildModuleKey>();
 
 /**
  * Tiempo que un proceso reutiliza el estado de un módulo. El panel y el bot son

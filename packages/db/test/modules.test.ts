@@ -32,9 +32,10 @@ describe('catálogo de módulos', () => {
     expect(new Set(GUILD_MODULE_KEYS).size).toBe(GUILD_MODULE_KEYS.length);
   });
 
-  it('mantiene la moderación siempre activa', () => {
-    expect(isAlwaysEnabled('moderation')).toBe(true);
-    expect(isAlwaysEnabled('levels')).toBe(false);
+  it('deja todos los módulos como desactivables', () => {
+    for (const key of GUILD_MODULE_KEYS) {
+      expect(isAlwaysEnabled(key)).toBe(false);
+    }
   });
 });
 
@@ -50,10 +51,13 @@ describe('isModuleEnabled', () => {
     await expect(gate.isEnabled('b1', 'g1', 'tags')).resolves.toBe(false);
   });
 
-  it('no consulta la base de datos para los módulos imprescindibles', async () => {
-    const { gate, loaders } = setup();
-    await expect(gate.isEnabled('b1', 'g1', 'moderation')).resolves.toBe(true);
-    expect(loaders.loadSetting).not.toHaveBeenCalled();
+  it('consulta la base de datos para la moderación como cualquier otro módulo', async () => {
+    const first = setup();
+    await expect(first.gate.isEnabled('b1', 'g1', 'moderation')).resolves.toBe(false);
+    expect(first.loaders.loadSetting).toHaveBeenCalledWith('b1', 'g1', 'moderation');
+
+    const second = setup({ 'b1:g1:moderation': true });
+    await expect(second.gate.isEnabled('b1', 'g1', 'moderation')).resolves.toBe(true);
   });
 
   it('separa la caché por bot, servidor y módulo', async () => {
