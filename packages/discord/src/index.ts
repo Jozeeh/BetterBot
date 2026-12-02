@@ -65,3 +65,14 @@ export { resolveTagName } from './content/tags';
 export type { TagLookupEntry } from './content/tags';
 export { resolveCardStyle, normalizeHex, opacityToAlpha, DEFAULT_CARD_STYLE } from './levels/style';
 export type { LevelCardStyle } from './levels/style';
+export { dumpMembers, joinPosition, relativeDate, formatMemberList } from './utilities/members';
+export type { MemberDumpEntry, MemberDumpMode, MemberDumpResult } from './utilities/members';
+export {
+  PERMISSION_LABELS,
+  BOT_REQUIRED_PERMISSIONS,
+  summarizePermissions,
+  chunkPermissionLabels,
+  formatServerInfo,
+  describeCharacters,
+} from './utilities/info';
+export type { PermissionSummary, ServerInfoInput, CharacterInfo } from './utilities/info';
