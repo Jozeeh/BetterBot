@@ -6,6 +6,12 @@ import {
 import { commands, getCommand } from '@betterbot/discord';
 import { prisma } from '@betterbot/db/client';
 import { moderationCommands, runModerationCommand } from './moderation/commands';
+import { roleCommands, runRoleCommand } from './roles/commands';
+import { contentCommands, runContentCommand } from './content/commands';
+import { prefixCommands, runPrefixCommand } from './content/prefix';
+import { communityCommands, runCommunityCommand } from './community/commands';
+import { logCommands, runLogCommand } from './logging/commands';
+import { levelCommands, runLevelCommand } from './levels/commands';
 
 interface Handler {
   data: RESTPostAPIChatInputApplicationCommandsJSONBody;
@@ -27,12 +33,27 @@ async function help(_botId: string, interaction: ChatInputCommandInteraction): P
       const definition = getCommand(name);
       return definition ? `\`/${definition.name}\` — ${definition.description}` : null;
     })
-    .filter(Boolean);
+    .filter((line): line is string => line !== null);
 
-  await interaction.reply({
-    content: ['**Comandos disponibles**', ...lines].join('\n'),
-    ephemeral: true,
-  });
+  const chunks: string[] = [];
+  let current = '**Comandos disponibles**';
+
+  for (const line of lines) {
+    if (current.length + line.length > 1900) {
+      chunks.push(current);
+      current = '';
+    }
+    current += `\n${line}`;
+  }
+  if (current.length > 0) {
+    chunks.push(current);
+  }
+
+  await interaction.reply({ content: chunks[0] ?? 'Sin comandos', ephemeral: true });
+
+  for (const chunk of chunks.slice(1)) {
+    await interaction.followUp({ content: chunk, ephemeral: true });
+  }
 }
 
 async function config(botId: string, interaction: ChatInputCommandInteraction): Promise<void> {
@@ -82,15 +103,10 @@ async function config(botId: string, interaction: ChatInputCommandInteraction): 
 
 function buildCommand(name: string): RESTPostAPIChatInputApplicationCommandsJSONBody {
   const definition = getCommand(name);
-  const builder = new SlashCommandBuilder()
+  return new SlashCommandBuilder()
     .setName(name)
-    .setDescription(definition?.description ?? 'Comando de BetterBot');
-
-  if (definition?.requiresPermission === 'ManageGuild') {
-    builder.setDefaultMemberPermissions(0n);
-  }
-
-  return builder.toJSON();
+    .setDescription(definition?.description ?? 'Comando de BetterBot')
+    .toJSON();
 }
 
 const handlers: Record<string, Handler> = {
@@ -99,16 +115,37 @@ const handlers: Record<string, Handler> = {
   config: { data: buildCommand('config'), execute: config },
 };
 
+const moduleCommands: Array<() => RESTPostAPIChatInputApplicationCommandsJSONBody[]> = [
+  moderationCommands,
+  roleCommands,
+  contentCommands,
+  prefixCommands,
+  communityCommands,
+  logCommands,
+  levelCommands,
+];
+
+const runners: Array<
+  (botId: string, interaction: ChatInputCommandInteraction) => Promise<boolean>
+> = [
+  runModerationCommand,
+  runRoleCommand,
+  runContentCommand,
+  runPrefixCommand,
+  runCommunityCommand,
+  runLogCommand,
+  runLevelCommand,
+];
+
 /**
  * Registra en Discord únicamente los comandos marcados como implementados.
- * Los comandos de moderación se generan con sus propias opciones.
  */
 export function registeredCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
-  const moderation = moderationCommands();
-  const moderationNames = new Set(moderation.map((command) => command.name));
+  const dynamic = moduleCommands.flatMap((factory) => factory());
+  const dynamicNames = new Set(dynamic.map((command) => command.name));
 
   const basic = commands
-    .filter((command) => command.implemented && !moderationNames.has(command.name))
+    .filter((command) => command.implemented && !dynamicNames.has(command.name))
     .map((command) => {
       const handler = handlers[command.name];
       if (!handler) {
@@ -119,15 +156,17 @@ export function registeredCommands(): RESTPostAPIChatInputApplicationCommandsJSO
       return handler.data;
     });
 
-  return [...basic, ...moderation];
+  return [...basic, ...dynamic];
 }
 
 export async function runCommand(
   botId: string,
   interaction: ChatInputCommandInteraction,
 ): Promise<void> {
-  if (await runModerationCommand(botId, interaction)) {
-    return;
+  for (const runner of runners) {
+    if (await runner(botId, interaction)) {
+      return;
+    }
   }
 
   const handler = handlers[interaction.commandName];
