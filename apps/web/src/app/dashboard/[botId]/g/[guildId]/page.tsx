@@ -54,6 +54,7 @@ export default async function GuildPage({
     starboard: `/dashboard/${botId}/g/${guildId}/starboard`,
     feeds: `/dashboard/${botId}/g/${guildId}/feeds`,
     utilities: `/dashboard/${botId}/g/${guildId}/utilities`,
+    tags: `/dashboard/${botId}/g/${guildId}/tags`,
   };
 
   return (

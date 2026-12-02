@@ -16,6 +16,7 @@
     "@betterbot/db": "workspace:*",
     "@betterbot/discord": "workspace:*",
     "@betterbot/i18n": "workspace:*",
+    "@betterbot/tagscript": "workspace:*",
     "@betterbot/ui": "workspace:*",
     "next": "16.4.6",
     "react": "19.3.1",

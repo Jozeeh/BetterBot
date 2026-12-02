@@ -5,6 +5,7 @@ import {
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from 'discord.js';
 import { DiscordLimits } from '@betterbot/discord';
+import { runTag, createContext } from '@betterbot/tagscript';
 import { prisma } from '@betterbot/db/client';
 
 async function guildRecordId(botId: string, discordId: string): Promise<string | null> {
@@ -128,6 +129,9 @@ export async function runContentCommand(
 
   const sub = interaction.options.getSubcommand(true);
 
+  const innerArgs = interaction.options.getString('nombre', true);
+  const innerMessage = interaction.options.getString('nombre', true);
+
   if (sub === 'listar') {
     const tags = await prisma.tag.findMany({
       where: { botId, guildId: recordId },
@@ -154,7 +158,35 @@ export async function runContentCommand(
     }
 
     await prisma.tag.update({ where: { id: tag.id }, data: { uses: { increment: 1 } } });
-    await interaction.reply({ content: tag.content.slice(0, DiscordLimits.messageContent) });
+
+    const result = runTag(
+      tag.content,
+      createContext({
+        args: innerArgs,
+        message: innerMessage,
+        uses: tag.uses + 1,
+        userId: interaction.user.id,
+        userName: interaction.user.username,
+        channelId: interaction.channelId,
+        channelName: interaction.channel?.isTextBased() ? 'canal' : '',
+        serverId: interaction.guildId,
+        serverName: interaction.guild?.name ?? '',
+        memberCount: interaction.guild?.memberCount ?? 0,
+      }),
+    );
+
+    for (const effect of result.sideEffects) {
+      if (effect.type === 'react' && interaction.channel?.isTextBased()) {
+        await interaction.reply({ content: result.output.slice(0, 2000) || '\u200b' });
+        const message = await interaction.fetchReply();
+        await message.react(effect.emoji).catch(() => undefined);
+        return true;
+      }
+    }
+
+    await interaction.reply({
+      content: result.output.slice(0, 2000) || 'El tag no produjo ningún texto.',
+    });
     return true;
   }
 
