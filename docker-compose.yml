@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: betterbot
+      POSTGRES_PASSWORD: betterbot
+      POSTGRES_DB: betterbot
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U betterbot']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_PROVIDER: postgresql
+      DATABASE_URL: postgresql://betterbot:betterbot@postgres:5432/betterbot
+      REDIS_URL: redis://redis:6379
+      INSTANCE_MODE: scale
+      APP_URL: http://localhost:3000
+    ports:
+      - '3000:3000'
+    volumes:
+      - betterbot-data:/app/data
+      - betterbot-storage:/app/storage
+
+volumes:
+  postgres-data:
+  redis-data:
+  betterbot-data:
+  betterbot-storage:

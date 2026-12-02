@@ -1,0 +1,146 @@
+# BetterBot
+
+Plataforma autoalojada para gestionar bots de Discord desde una interfaz web. Una sola instalación permite conectar varios bots, cada uno con sus propios servidores, configuraciones, comandos y datos completamente aislados.
+
+## Características
+
+- **Multi-bot**: una cuenta administra varios bots de Discord de forma independiente.
+- **Aislamiento por bot**: la configuración de un bot nunca se mezcla con la de otro, incluso si comparten los mismos servidores.
+- **Instalador web**: asistente guiado para configurar la instancia, la base de datos y el primer bot.
+- **Base de datos flexible**: SQLite local para instancias pequeñas, MySQL o PostgreSQL para producción.
+- **Sin dependencia de servicios externos**: funciona por completo en tu propio servidor.
+- **Moderación, roles, registros, automatización y utilidades**: todos los módulos disponibles sin restricciones.
+
+## Requisitos
+
+- Node.js 22 o superior
+- pnpm 9 o superior
+- 512 MB de RAM (instancia ligera) / 2 GB (instancia escalable)
+- Un bot de Discord con su token
+
+## Instalación
+
+```bash
+git clone https://github.com/Jozeeh/BetterBot.git
+cd BetterBot
+pnpm install
+pnpm dev
+```
+
+La aplicación queda disponible en `http://localhost:3000`. En la primera ejecución redirige automáticamente al instalador.
+
+### Instalador web
+
+El asistente se abre en `/install` y guía estos pasos:
+
+1. **Requisitos**: comprueba la versión de Node y los permisos de escritura.
+2. **Idioma**: español o inglés.
+3. **Base de datos**: SQLite, MySQL o PostgreSQL con prueba de conexión real.
+4. **Administrador**: cuenta principal de la instancia.
+5. **Instancia**: nombre, dirección pública, zona horaria y modo de ejecución.
+6. **Integraciones**: claves opcionales de Twitch y YouTube.
+7. **Primer bot**: token de Discord validado y almacenado cifrado.
+8. **Resumen**: aplica la configuración y bloquea el instalador.
+
+Al finalizar se crea `data/install.lock`, que impide volver a ejecutar el asistente. Si necesitas reinstalar, elimina ese archivo de forma manual.
+
+## Modos de ejecución
+
+| Modo | Procesos | Base de datos | Redis | Recomendado para |
+| --- | --- | --- | --- | --- |
+| Ligero | 1 | SQLite | No | Instancias pequeñas |
+| Escalable | 3 o más | PostgreSQL o MySQL | Sí | Producción |
+
+El modo se elige durante la instalación y puede cambiarse después desde la administración.
+
+## Estructura de la base de datos
+
+El esquema se organiza alrededor de la entidad `bots`, que actúa como raíz de aislamiento. Toda configuración incluye `botId` y, cuando corresponde a un servidor concreto, también `guildId`.
+
+```
+users ─────┬─── sessions
+           ├─── api_keys
+           └─── bots ─────┬─── bot_access
+                          ├─── bot_identities
+                          └─── guilds ─────┬─── guild_configs
+                                           └─── module_settings
+```
+
+Módulos con tablas propias:
+
+| Área | Tablas |
+| --- | --- |
+| Registros | `log_configs`, `log_entries`, `mod_logs` |
+| Moderación | `mod_cases`, `warnings`, `user_notes` |
+| Automatización | `automod_rules`, `automod_filters`, `automod_honeypots`, `autopurge_channels` |
+| Roles | `autoroles`, `timed_roles`, `temp_roles`, `ranks`, `reaction_role_messages`, `reaction_role_pairs` |
+| Contenido | `tags`, `tag_aliases`, `triggers`, `embed_messages` |
+| Bienvenidas | `greeting_configs`, `birthdays` |
+| Destacados | `starboard_configs`, `starboard_posts` |
+| Fuentes externas | `feeds`, `autofeeds`, `social_subscriptions` |
+| Niveles | `level_users`, `level_rewards`, `level_cards` |
+| Comunidad | `suggestions`, `suggestion_votes` |
+| Utilidades | `reminders`, `giveaways`, `giveaway_entries`, `polls`, `poll_options`, `sticky_messages`, `highlights`, `voice_links` |
+| Instancia | `instance_settings`, `instance_limits`, `integration_credentials`, `audit_logs`, `jobs`, `media_assets` |
+
+Las migraciones se generan con Prisma y se aplican automáticamente durante la instalación.
+
+## Variables de entorno
+
+| Variable | Descripción | Predeterminado |
+| --- | --- | --- |
+| `DATABASE_URL` | Cadena de conexión a la base de datos | — |
+| `DATABASE_PROVIDER` | `sqlite`, `mysql` o `postgresql` | `postgresql` |
+| `APP_URL` | Dirección pública de la instancia | `http://localhost:3000` |
+| `APP_KEY` | Clave de cifrado para datos sensibles | Generada en la instalación |
+| `DATA_DIR` | Directorio de datos de la instancia | `data` |
+| `STORAGE_DIR` | Directorio de archivos subidos | `storage` |
+| `REDIS_URL` | Conexión a Redis (modo escalable) | — |
+| `INSTANCE_MODE` | `lite` o `scale` | `lite` |
+
+## Desarrollo
+
+```bash
+pnpm dev          # Ejecuta todas las aplicaciones en modo desarrollo
+pnpm build        # Compila el proyecto
+pnpm typecheck    # Verifica los tipos
+pnpm test         # Ejecuta las pruebas
+pnpm lint         # Analiza el código
+```
+
+Comandos de base de datos:
+
+```bash
+pnpm db:generate  # Genera el cliente de Prisma
+pnpm db:migrate   # Crea una migración
+pnpm db:push      # Sincroniza el esquema sin migración
+pnpm db:studio    # Abre Prisma Studio
+```
+
+## Estructura del proyecto
+
+```
+apps/
+  web/          Interfaz web y API
+  bot/          Gestión de los bots de Discord
+  worker/       Tareas programadas y trabajos en segundo plano
+packages/
+  core/         Lógica de dominio compartida
+  db/           Esquema de Prisma y acceso a datos
+  i18n/         Traducciones
+  ui/           Componentes de interfaz
+```
+
+## Despliegue
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start
+```
+
+Para producción con PostgreSQL y Redis se recomienda ejecutar los tres procesos por separado: `web`, `bot` y `worker`, cada uno con sus propias variables de entorno.
+
+## Licencia
+
+MIT. Consulta el archivo [LICENSE](LICENSE).
