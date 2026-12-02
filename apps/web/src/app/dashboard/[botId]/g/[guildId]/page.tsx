@@ -30,6 +30,8 @@ export default async function GuildPage({
   const modules = [
     { key: 'logging', label: 'Registros' },
     { key: 'automod', label: 'Automod' },
+    { key: 'moderation', label: 'Moderación' },
+    { key: 'auto-purge', label: 'Auto-purge' },
     { key: 'reactionroles', label: 'Reaction roles' },
     { key: 'tags', label: 'Tags' },
     { key: 'welcome', label: 'Bienvenidas' },
@@ -37,6 +39,12 @@ export default async function GuildPage({
     { key: 'suggestions', label: 'Sugerencias' },
     { key: 'starboard', label: 'Starboard' },
   ];
+
+  const moduleLinks: Record<string, string> = {
+    automod: `/dashboard/${botId}/g/${guildId}/automod`,
+    moderation: `/dashboard/${botId}/g/${guildId}/moderation`,
+    'auto-purge': `/dashboard/${botId}/g/${guildId}/auto-purge`,
+  };
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
@@ -96,8 +104,7 @@ export default async function GuildPage({
         <ul className="grid gap-2 sm:grid-cols-2">
           {modules.map((module) => {
             const setting = guild.moduleSettings.find((item) => item.module === module.key);
-            const href =
-              module.key === 'automod' ? `/dashboard/${botId}/g/${guildId}/automod` : null;
+            const href = moduleLinks[module.key] ?? null;
 
             const content = (
               <>
