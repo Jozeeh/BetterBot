@@ -4,17 +4,8 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
-import { isPunishmentType, serializePunishments, type Punishment } from '@betterbot/discord';
-
-interface RuleInput {
-  rule: string;
-  enabled: boolean;
-  threshold?: number;
-  window?: number;
-  values?: string[];
-  punishments: Punishment[];
-  channels?: string[];
-}
+import { serializePunishments } from '@betterbot/discord';
+import { sanitizeAutomodRules } from '@/lib/forms';
 
 export async function saveAutomod(
   botId: string,
@@ -23,56 +14,45 @@ export async function saveAutomod(
 ): Promise<{ ok: boolean; error?: string }> {
   const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
 
-  let parsed: RuleInput[] = [];
+  let decoded: unknown;
   try {
-    const decoded: unknown = JSON.parse(raw);
-    if (!Array.isArray(decoded)) {
-      return { ok: false, error: 'Formato de configuración no válido' };
-    }
-    parsed = decoded as RuleInput[];
+    decoded = JSON.parse(raw);
   } catch {
     return { ok: false, error: 'Formato de configuración no válido' };
   }
 
-  for (const entry of parsed) {
-    if (typeof entry.rule !== 'string' || entry.rule.length === 0) {
-      continue;
-    }
+  const sanitized = sanitizeAutomodRules(decoded);
+  if (!sanitized.ok) {
+    return { ok: false, error: sanitized.error };
+  }
 
-    const punishments = entry.punishments.filter((punishment) => isPunishmentType(punishment.type));
+  for (const entry of sanitized.rules) {
+    const data = {
+      enabled: entry.enabled,
+      rate: entry.threshold,
+      per: entry.window,
+      punishment: serializePunishments(entry.punishments),
+    };
 
-    const config = entry.rule === 'mediaOnly' ? { channels: entry.channels ?? [] } : undefined;
-
+    // Los canales de la regla mediaOnly los gestiona el formulario de canales
+    // especiales, así que aquí no se sobrescriben.
     await prisma.automodRule.upsert({
       where: { guildId_rule: { guildId: guild.id, rule: entry.rule } },
-      update: {
-        enabled: entry.enabled,
-        rate: entry.threshold ?? null,
-        per: entry.window ?? null,
-        punishment: serializePunishments(punishments),
-        config: config as never,
-      },
+      update: data,
       create: {
         botId,
         guildId: guild.id,
         rule: entry.rule,
-        enabled: entry.enabled,
-        rate: entry.threshold ?? null,
-        per: entry.window ?? null,
-        punishment: serializePunishments(punishments),
-        config: config as never,
+        ...data,
+        config: (entry.rule === 'mediaOnly' ? { channels: [] } : undefined) as never,
       },
     });
 
     await prisma.automodFilter.deleteMany({
-      where: { botId, guildId: guild.id, rule: entry.rule },
+      where: { botId, guildId: guild.id, rule: entry.rule, kind: 'value' },
     });
 
-    const values = (entry.values ?? [])
-      .map((value) => String(value).trim())
-      .filter((value) => value.length > 0);
-
-    for (const value of values) {
+    for (const value of entry.values) {
       await prisma.automodFilter.create({
         data: { botId, guildId: guild.id, rule: entry.rule, kind: 'value', value },
       });
@@ -85,7 +65,7 @@ export async function saveAutomod(
     guildId: guild.id,
     action: 'automod.update',
     target: guild.discordId,
-    after: parsed,
+    after: sanitized.rules,
   });
 
   return { ok: true };
