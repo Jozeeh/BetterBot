@@ -122,6 +122,19 @@ export async function saveTrigger(
     }
   }
 
+  if (pattern.length > 200) {
+    return { ok: false, error: 'El patrón no puede superar los 200 caracteres' };
+  }
+  if (!input.response.trim()) {
+    return { ok: false, error: 'La respuesta es obligatoria' };
+  }
+  if (input.response.length > DiscordLimits.tagContent) {
+    return {
+      ok: false,
+      error: `La respuesta supera el máximo de ${DiscordLimits.tagContent} caracteres`,
+    };
+  }
+
   const parsed = parse(input.response);
   if (parsed.issues.length > 0) {
     return { ok: false, error: 'La respuesta contiene TagScript no válido' };
