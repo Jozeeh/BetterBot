@@ -1,6 +1,7 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { TagsManager, type TagEntry, type TriggerEntry } from './tags-manager';
+import { TagAliasesManager, type AliasRow } from './tag-aliases-manager';
 
 export default async function TagsPage({
   params,
@@ -13,7 +14,15 @@ export default async function TagsPage({
   const [tags, triggers] = await Promise.all([
     prisma.tag.findMany({
       where: { botId, guildId: guild.id },
-      select: { id: true, name: true, content: true, uses: true, modOnly: true, nsfw: true },
+      select: {
+        id: true,
+        name: true,
+        content: true,
+        uses: true,
+        modOnly: true,
+        nsfw: true,
+        aliases: { select: { id: true, name: true } },
+      },
       orderBy: { name: 'asc' },
     }),
     prisma.trigger.findMany({
@@ -26,19 +35,31 @@ export default async function TagsPage({
   const tagEntries: TagEntry[] = tags;
   const triggerEntries: TriggerEntry[] = triggers;
 
+  const aliases: AliasRow[] = tags.flatMap((tag) =>
+    tag.aliases.map((alias) => ({ id: alias.id, name: alias.name, tagName: tag.name })),
+  );
+
   return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-10">
-      <header className="mb-6">
+    <main className="mx-auto w-full max-w-4xl space-y-6 px-6 py-10">
+      <header>
         <h1 className="text-xl font-semibold text-text-primary">Tags y triggers</h1>
         <p className="mt-1 text-sm text-text-secondary">
           Comandos personalizados y respuestas automáticas de {guild.name}.
         </p>
       </header>
+
       <TagsManager
         botId={botId}
         guildDiscordId={guildId}
         tags={tagEntries}
         triggers={triggerEntries}
+      />
+
+      <TagAliasesManager
+        botId={botId}
+        guildDiscordId={guildId}
+        tagNames={tags.map((tag) => tag.name)}
+        aliases={aliases}
       />
     </main>
   );
