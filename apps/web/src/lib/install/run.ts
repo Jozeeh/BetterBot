@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { prisma, resetPrismaClient } from '@betterbot/db/client';
-import { resolveFromRoot } from '../paths';
+import { resolveFromRoot, workspaceRoot } from '../paths';
 import { lockInstall, readInstallState, type InstallState } from './state';
 import { hashPassword } from '../auth/password';
 import { encryptSecret } from '../crypto/secrets';
@@ -17,18 +18,34 @@ function generateKey(): string {
   return randomBytes(32).toString('base64');
 }
 
+const ENV_FILE = resolve(workspaceRoot(), '.env');
+
+/**
+ * Las claves gestionadas por la plataforma de despliegue tienen prioridad sobre
+ * el archivo generado. En Docker el sistema de archivos es efímero, así que una
+ * APP_KEY escrita en .env se perdería en el siguiente despliegue y dejaría
+ * ilegibles los secretos ya cifrados.
+ */
+function platformSetting(key: string, fallback: string): string {
+  const value = process.env[key];
+  return value && value.trim() ? value : fallback;
+}
+
 function buildEnvFile(state: InstallState, appKey: string): string {
   const lines = [
     '# Archivo generado durante la instalación.',
     'NODE_ENV=production',
-    `APP_URL=${state.instance?.url ?? 'http://localhost:3000'}`,
+    `APP_URL=${platformSetting('APP_URL', state.instance?.url ?? 'http://localhost:3000')}`,
     `APP_KEY=${appKey}`,
-    `DATABASE_PROVIDER=${state.database?.provider ?? 'postgresql'}`,
-    `DATABASE_URL=${state.database?.url ?? ''}`,
-    `DATA_DIR=./data`,
-    `STORAGE_DIR=./storage`,
+    `DATABASE_PROVIDER=${platformSetting(
+      'DATABASE_PROVIDER',
+      state.database?.provider ?? 'postgresql',
+    )}`,
+    `DATABASE_URL=${platformSetting('DATABASE_URL', state.database?.url ?? '')}`,
+    `DATA_DIR=${platformSetting('DATA_DIR', './data')}`,
+    `STORAGE_DIR=${platformSetting('STORAGE_DIR', './storage')}`,
     `INSTANCE_MODE=${state.instance?.mode ?? 'lite'}`,
-    `TZ=${state.instance?.timezone ?? 'UTC'}`,
+    `TZ=${platformSetting('TZ', state.instance?.timezone ?? 'UTC')}`,
   ];
 
   if (state.instance?.mode === 'scale') {
@@ -52,6 +69,30 @@ async function applySchema(
   }
 }
 
+/**
+ * Devuelve la clave de cifrado que debe usar la instancia. Prioriza la variable
+ * de entorno (gestionada por la plataforma) y, si no existe, recupera la que ya
+ * estuviera escrita en el archivo de entorno para no invalidar secretos previos.
+ */
+async function resolveAppKey(): Promise<string> {
+  const fromEnv = process.env.APP_KEY;
+  if (fromEnv && fromEnv.trim()) {
+    return fromEnv;
+  }
+
+  if (existsSync(ENV_FILE)) {
+    const { readFile } = await import('node:fs/promises');
+    const content = await readFile(ENV_FILE, 'utf8');
+    const match = content.match(/^APP_KEY=(.+)$/m);
+    const existing = match?.[1]?.trim();
+    if (existing) {
+      return existing;
+    }
+  }
+
+  return generateKey();
+}
+
 export async function runInstallation(): Promise<InstallResult> {
   const warnings: string[] = [];
   const state = await readInstallState();
@@ -66,9 +107,11 @@ export async function runInstallation(): Promise<InstallResult> {
     return { ok: false, message: 'Falta la contraseña del administrador', warnings };
   }
 
-  const appKey = generateKey();
+  // La clave de cifrado debe sobrevivir a los despliegues: se reutiliza la que
+  // ya exista en el entorno o en el archivo anterior antes de crear una nueva.
+  const appKey = await resolveAppKey();
   const envContent = buildEnvFile(state, appKey);
-  await writeFile(resolveFromRoot('.env'), envContent, 'utf8');
+  await writeFile(ENV_FILE, envContent, 'utf8');
 
   // El archivo acaba de escribirse: se recarga la configuración y se descarta el
   // cliente anterior para que las siguientes consultas usen la base definitiva.
