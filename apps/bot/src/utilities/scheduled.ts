@@ -1,10 +1,13 @@
 import type { Client } from 'discord.js';
 import { prisma } from '@betterbot/db/client';
-import { republishStickies, shouldRepublish } from './sticky';
+import { logger } from '../logger';
+import { publishReactionRoleMessages } from '../roles/publish';
+import { republishStickies } from './sticky';
 
 /**
  * Ejecuta las acciones programadas que requieren acceso a Discord: recordatorios
- * vencidos, sorteos finalizados y mensajes fijados. Se invoca cada minuto.
+ * vencidos, sorteos finalizados, mensajes fijados y publicación de los reaction
+ * roles creados desde el panel. Se invoca cada minuto.
  */
 export class ScheduledEvents {
   private readonly botId: string;
@@ -30,9 +33,25 @@ export class ScheduledEvents {
   }
 
   private async tick(client: Client): Promise<void> {
-    await this.deliverReminders(client);
-    await this.finishGiveaways(client);
-    await republishStickies(client, this.botId);
+    const steps: Array<[string, () => Promise<unknown>]> = [
+      ['recordatorios', () => this.deliverReminders(client)],
+      ['sorteos', () => this.finishGiveaways(client)],
+      ['mensajes fijados', () => republishStickies(client, this.botId)],
+      ['reaction roles', () => publishReactionRoleMessages(client, this.botId)],
+    ];
+
+    // Cada paso es independiente: un fallo no impide ejecutar los demás.
+    for (const [name, step] of steps) {
+      try {
+        await step();
+      } catch (error) {
+        logger.warn('Error en una tarea programada', {
+          botId: this.botId,
+          task: name,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   }
 
   private async deliverReminders(client: Client): Promise<void> {

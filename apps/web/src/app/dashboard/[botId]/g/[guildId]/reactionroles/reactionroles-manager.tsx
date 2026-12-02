@@ -10,6 +10,7 @@ export interface ReactionMessageEntry {
   channelId: string;
   type: string;
   title: string | null;
+  published: boolean;
   pairs: Array<{ emoji: string; roleId: string }>;
 }
 
@@ -78,10 +79,11 @@ export function ReactionRolesManager({
 
       setItems((current) => [
         {
-          id: `local-${Date.now()}`,
+          id: result.id ?? `local-${Date.now()}`,
           channelId: channelId.trim(),
           type,
           title: title.trim() || null,
+          published: false,
           pairs: validPairs.map((pair) => ({ emoji: pair.emoji, roleId: pair.roleId })),
         },
         ...current,
@@ -238,6 +240,9 @@ export function ReactionRolesManager({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
+                  <Badge tone={entry.published ? 'success' : 'neutral'}>
+                    {entry.published ? 'Publicado' : 'Pendiente de publicar'}
+                  </Badge>
                   <Badge>{TYPE_LABELS[entry.type] ?? entry.type}</Badge>
                   <button
                     type="button"

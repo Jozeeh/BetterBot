@@ -21,6 +21,7 @@ export default async function ReactionRolesPage({
     channelId: record.channelId,
     type: record.type,
     title: record.title,
+    published: record.messageId !== null,
     pairs: record.pairs.map((pair) => ({ emoji: pair.emoji, roleId: pair.roleId })),
   }));
 
@@ -29,7 +30,8 @@ export default async function ReactionRolesPage({
       <header className="mb-6">
         <h1 className="text-xl font-semibold text-text-primary">Reaction roles</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Mensajes de autoroles por reacción para {guild.name}.
+          Mensajes de autoroles por reacción para {guild.name}. El bot publica cada mensaje nuevo en
+          su canal en menos de un minuto y añade las reacciones.
         </p>
       </header>
       <ReactionRolesManager botId={botId} guildDiscordId={guildId} messages={messages} />

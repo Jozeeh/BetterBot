@@ -3,6 +3,8 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { isReactionRoleType } from '@betterbot/discord';
+import { intInRange } from '@/lib/forms';
 
 const ID_PATTERN = /^\d{5,25}$/;
 const MAX_REACTIONS = 20;
@@ -25,11 +27,23 @@ export async function createReactionMessage(
     limitCount?: number | null;
     pairs: ReactionPairInput[];
   },
-): Promise<{ ok: boolean; error?: string; pages?: number }> {
+): Promise<{ ok: boolean; error?: string; pages?: number; id?: string }> {
   const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
 
   if (!ID_PATTERN.test(input.channelId)) {
     return { ok: false, error: 'El identificador del canal no es válido' };
+  }
+
+  if (!isReactionRoleType(input.type)) {
+    return { ok: false, error: 'El tipo de mensaje no es válido' };
+  }
+
+  const limitCount =
+    input.limitCount === null || input.limitCount === undefined
+      ? null
+      : intInRange(input.limitCount, 1, MAX_REACTIONS);
+  if (input.limitCount != null && limitCount === null) {
+    return { ok: false, error: `El límite de roles debe estar entre 1 y ${MAX_REACTIONS}` };
   }
 
   const pairs = input.pairs.filter(
@@ -55,20 +69,20 @@ export async function createReactionMessage(
     return { ok: false, error: 'Hay roles repetidos en el mismo mensaje' };
   }
 
-  await prisma.reactionRoleMessage.create({
+  const created = await prisma.reactionRoleMessage.create({
     data: {
       botId,
       guildId: guild.id,
       channelId: input.channelId,
-      title: input.title ?? null,
-      description: input.description ?? null,
+      title: input.title?.trim().slice(0, 256) || null,
+      description: input.description?.trim().slice(0, 2000) || null,
       type: input.type,
-      limitCount: input.limitCount ?? null,
+      limitCount,
       pairs: {
         create: pairs.map((pair, index) => ({
           emoji: pair.emoji.trim(),
           roleId: pair.roleId,
-          label: pair.label ?? null,
+          label: pair.label?.trim().slice(0, 80) || null,
           style: pair.style ?? 'reaction',
           position: index,
         })),
@@ -85,7 +99,7 @@ export async function createReactionMessage(
     after: { pairs: pairs.length, type: input.type },
   });
 
-  return { ok: true, pages: Math.ceil(pairs.length / MAX_REACTIONS) };
+  return { ok: true, pages: Math.ceil(pairs.length / MAX_REACTIONS), id: created.id };
 }
 
 export async function deleteReactionMessage(
