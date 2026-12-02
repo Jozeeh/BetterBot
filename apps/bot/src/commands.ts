@@ -15,6 +15,7 @@ import { logCommands, runLogCommand } from './logging/commands';
 import { levelCommands, runLevelCommand } from './levels/commands';
 import { infoCommands, runInfoCommand } from './info/commands';
 import { voiceLinkCommands, runVoiceLinkCommand } from './utilities/voicelink-commands';
+import { ensureCommandModule } from './modules';
 
 interface Handler {
   data: RESTPostAPIChatInputApplicationCommandsJSONBody;
@@ -176,6 +177,11 @@ export async function runCommand(
   botId: string,
   interaction: ChatInputCommandInteraction,
 ): Promise<void> {
+  // Un comando de un módulo desactivado responde con un aviso y no se ejecuta.
+  if (!(await ensureCommandModule(botId, interaction))) {
+    return;
+  }
+
   for (const runner of runners) {
     if (await runner(botId, interaction)) {
       return;

@@ -20,6 +20,7 @@ import { FeedService } from './feeds/service';
 import { AutofeedPoller } from './feeds/autofeed';
 import { SocialPoller } from './feeds/social';
 import { BotJobConsumer } from './queue/consumer';
+import { ensureModuleEnabled, moduleForComponent } from './modules';
 
 export interface BotRecord {
   id: string;
@@ -107,22 +108,24 @@ export class BotRuntime {
     const components = new ComponentEvents(bot.id);
     this.client.on('interactionCreate', (interaction) => {
       if (interaction.isButton()) {
-        void components.handle(interaction).catch(async (error: unknown) => {
-          logger.error('Error al procesar un botón', {
-            botId: this.bot.id,
-            customId: interaction.customId,
-            error: error instanceof Error ? error.message : String(error),
+        void ensureModuleEnabled(bot.id, interaction, moduleForComponent(interaction.customId))
+          .then((enabled) => (enabled ? components.handle(interaction) : false))
+          .catch(async (error: unknown) => {
+            logger.error('Error al procesar un botón', {
+              botId: this.bot.id,
+              customId: interaction.customId,
+              error: error instanceof Error ? error.message : String(error),
+            });
+            const notice = {
+              content: 'No se pudo procesar la acción. Inténtalo de nuevo.',
+              ephemeral: true,
+            };
+            await (
+              interaction.replied || interaction.deferred
+                ? interaction.followUp(notice)
+                : interaction.reply(notice)
+            ).catch(() => undefined);
           });
-          const notice = {
-            content: 'No se pudo procesar la acción. Inténtalo de nuevo.',
-            ephemeral: true,
-          };
-          await (
-            interaction.replied || interaction.deferred
-              ? interaction.followUp(notice)
-              : interaction.reply(notice)
-          ).catch(() => undefined);
-        });
       }
     });
   }
