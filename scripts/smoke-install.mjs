@@ -164,11 +164,25 @@ async function main() {
     record('crea la base de datos', existsSync(resolve(dataDir, 'smoke.db')));
     record('escribe el archivo .env', existsSync(envFile));
 
-    res = await fetch(`${base}/install`, { redirect: 'manual' });
+    // Con la instancia instalada, el asistente y la antigua ruta del aviso llevan al login.
+    const lockedRoutes = [];
+    for (const path of ['/install', '/install/locked']) {
+      const direct = await fetch(`${base}${path}`, { redirect: 'manual' });
+      const followed = await fetch(`${base}${path}`);
+      lockedRoutes.push({
+        path,
+        ok:
+          (direct.status === 307 || direct.status === 303) &&
+          new URL(direct.headers.get('location') ?? '', base).pathname === '/login' &&
+          followed.status === 200 &&
+          new URL(followed.url).pathname === '/login',
+        detail: `${path}: ${direct.status} -> ${direct.headers.get('location') ?? ''}`,
+      });
+    }
     record(
-      'el instalador queda bloqueado',
-      res.status === 307 || res.status === 303,
-      `status=${res.status}`,
+      'el instalador queda bloqueado y redirige al login',
+      lockedRoutes.every((route) => route.ok),
+      lockedRoutes.map((route) => route.detail).join(', '),
     );
 
     html = await (await fetch(`${base}/login`)).text();

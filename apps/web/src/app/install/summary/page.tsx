@@ -21,56 +21,40 @@ const STEP_ORDER = [
 export default async function SummaryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ done?: string; error?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const installed = await isInstalled();
+  if (await isInstalled()) {
+    redirect('/login');
+  }
+
   const params = await searchParams;
   const state = await readInstallState();
 
-  if (!installed) {
-    if (!state) {
-      redirect('/install');
-    }
-    if (!state.bot && state.step !== 'summary') {
-      redirect('/install/bot');
-    }
+  if (!state) {
+    redirect('/install');
+  }
+  if (!state.bot && state.step !== 'summary') {
+    redirect('/install/bot');
   }
 
   const dict = await getDictionary(defaultLocale);
   const t = dict.install.summary;
 
-  if (installed || params.done === '1') {
-    return (
-      <div className="space-y-6">
-        <Alert variant="success">
-          <p className="font-medium">{t.done}</p>
-          <p className="mt-1">{t.doneDescription}</p>
-        </Alert>
-        <a
-          href="/login"
-          className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-        >
-          {t.goToLogin}
-        </a>
-      </div>
-    );
-  }
-
   const rows = [
     {
       label: t.database,
-      value: state?.database
+      value: state.database
         ? `${state.database.provider} · ${maskConnectionString(state.database.url)}`
         : t.none,
     },
-    { label: t.administrator, value: state?.account?.email ?? t.none },
+    { label: t.administrator, value: state.account?.email ?? t.none },
     {
       label: t.instance,
-      value: state?.instance ? `${state.instance.name} · ${state.instance.mode}` : t.none,
+      value: state.instance ? `${state.instance.name} · ${state.instance.mode}` : t.none,
     },
     {
       label: t.bot,
-      value: state?.bot ? state.bot.name : t.none,
+      value: state.bot ? state.bot.name : t.none,
     },
   ];
 

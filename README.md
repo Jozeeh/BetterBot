@@ -121,7 +121,7 @@ El asistente se abre en `/install` y guía estos pasos:
 7. **Primer bot**: token de Discord validado y almacenado cifrado.
 8. **Resumen**: aplica la configuración y bloquea el instalador.
 
-Al finalizar se crea `data/install.lock`, que impide volver a ejecutar el asistente. Si necesitas reinstalar, elimina ese archivo de forma manual.
+Al finalizar se crea `data/install.lock`, que impide volver a ejecutar el asistente: desde ese momento cualquier ruta de `/install` redirige a `/login`. Si necesitas reinstalar, elimina ese archivo de forma manual.
 
 ## Modos de ejecución
 

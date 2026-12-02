@@ -18,7 +18,7 @@ const STEP_ORDER = [
 
 export default async function LanguagePage() {
   if (await isInstalled()) {
-    redirect('/install/locked');
+    redirect('/login');
   }
 
   const state = await readInstallState();

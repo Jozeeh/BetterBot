@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; installed?: string }>;
 }) {
   if (!(await isInstalled())) {
     redirect('/install');
@@ -59,6 +59,15 @@ export default async function LoginPage({
         <p className="mb-6 text-sm text-text-secondary">
           Accede para administrar tus bots y servidores.
         </p>
+
+        {params.installed === '1' && !params.error && (
+          <div className="mb-4">
+            <Alert variant="success">
+              <p className="font-medium">{dict.install.summary.done}</p>
+              <p className="mt-1">{dict.install.summary.doneDescription}</p>
+            </Alert>
+          </div>
+        )}
 
         {params.error === 'invalid' && (
           <div className="mb-4">

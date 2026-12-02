@@ -8,5 +8,6 @@ export async function installAction(): Promise<void> {
   if (!result.ok) {
     redirect(`/install/summary?error=${encodeURIComponent(result.message)}`);
   }
-  redirect('/install/summary?done=1');
+  // El asistente queda cerrado: el aviso de instalación completada lo muestra el login.
+  redirect('/login?installed=1');
 }

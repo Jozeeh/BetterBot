@@ -16,9 +16,6 @@ const dictionary = {
   install: {
     title: 'BetterBot installation',
     subtitle: 'Set up your instance in a few steps',
-    locked: 'The instance is already installed',
-    lockedDescription:
-      'The installer is locked. Remove the install.lock file only if you need to reinstall.',
     steps: {
       requirements: 'Requirements',
       language: 'Language',
@@ -134,7 +131,6 @@ const dictionary = {
       installing: 'Installing',
       done: 'Installation completed',
       doneDescription: 'The instance is ready. The installer is now locked.',
-      goToLogin: 'Go to sign in',
     },
   },
   auth: {

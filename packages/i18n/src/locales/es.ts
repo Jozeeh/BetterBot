@@ -16,9 +16,6 @@ const dictionary = {
   install: {
     title: 'Instalación de BetterBot',
     subtitle: 'Configura tu instancia en unos pocos pasos',
-    locked: 'La instancia ya está instalada',
-    lockedDescription:
-      'El instalador está bloqueado. Elimina el archivo install.lock solo si necesitas reinstalar.',
     steps: {
       requirements: 'Requisitos',
       language: 'Idioma',
@@ -135,7 +132,6 @@ const dictionary = {
       installing: 'Instalando',
       done: 'Instalación completada',
       doneDescription: 'La instancia está lista. El instalador ha quedado bloqueado.',
-      goToLogin: 'Ir al inicio de sesión',
     },
   },
   auth: {

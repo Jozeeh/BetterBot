@@ -21,7 +21,7 @@ const STEP_ORDER = [
 
 export default async function DatabasePage() {
   if (await isInstalled()) {
-    redirect('/install/locked');
+    redirect('/login');
   }
 
   const state = await readInstallState();

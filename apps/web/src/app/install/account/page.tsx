@@ -24,7 +24,7 @@ export default async function AccountPage({
   searchParams: Promise<{ issues?: string }>;
 }) {
   if (await isInstalled()) {
-    redirect('/install/locked');
+    redirect('/login');
   }
 
   const state = await readInstallState();
