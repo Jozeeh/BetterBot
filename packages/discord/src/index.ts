@@ -48,3 +48,12 @@ export {
   planRoleChange,
 } from './roles/behavior';
 export type { ReactionRoleType, ReactionRoleBehavior, InteractionPlan } from './roles/behavior';
+export { planPollVote, tallyVotes, formatTally } from './community/voting';
+export type { PollVoteAction, PollVoteInput, PollVotePlan, PollTally } from './community/voting';
+export { planSuggestionVote, scoreVotes, suggestionColor } from './community/suggestions';
+export type {
+  SuggestionVoteValue,
+  SuggestionVoteInput,
+  SuggestionVotePlan,
+  SuggestionScore,
+} from './community/suggestions';
