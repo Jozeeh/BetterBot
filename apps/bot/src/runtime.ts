@@ -4,6 +4,9 @@ import { decryptSecret } from '@betterbot/core';
 import { logger } from './logger';
 import { runCommand, registeredCommands } from './commands';
 import { AutomodDetector } from './automod/detector';
+import { RoleEvents } from './roles/events';
+import { LogEvents } from './logging/events';
+import { LevelEvents } from './levels/events';
 
 export interface BotRecord {
   id: string;
@@ -69,6 +72,10 @@ export class BotRuntime {
         error: error.message,
       });
     });
+
+    new RoleEvents(bot.id).register(this.client);
+    new LogEvents(bot.id).register(this.client);
+    new LevelEvents(bot.id).register(this.client);
   }
 
   get id(): string {
