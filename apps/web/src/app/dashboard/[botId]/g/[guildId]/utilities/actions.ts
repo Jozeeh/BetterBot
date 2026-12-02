@@ -3,8 +3,10 @@
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { recordAudit } from '@/lib/audit';
+import { clampInt } from '@/lib/forms';
 
 const ID_PATTERN = /^\d{5,25}$/;
+const HIGHLIGHT_MODES = new Set(['dm', 'channel']);
 
 export async function createSticky(
   botId: string,
@@ -16,19 +18,25 @@ export async function createSticky(
   if (!ID_PATTERN.test(input.channelId.trim())) {
     return { ok: false, error: 'El identificador del canal no es válido' };
   }
-  if (!input.content.trim()) {
+  const content = input.content.trim();
+  if (!content) {
     return { ok: false, error: 'El contenido es obligatorio' };
   }
+  if (content.length > 2000) {
+    return { ok: false, error: 'El contenido supera los 2000 caracteres de Discord' };
+  }
+  // Se republica como mínimo cada minuto, que es la frecuencia del ciclo del bot.
+  const durationS = clampInt(input.durationS, 60, 30 * 24 * 3600, 86400);
 
   await prisma.stickyMessage.upsert({
     where: { guildId_channelId: { guildId: guild.id, channelId: input.channelId.trim() } },
-    update: { content: input.content.trim(), durationS: input.durationS },
+    update: { content, durationS },
     create: {
       botId,
       guildId: guild.id,
       channelId: input.channelId.trim(),
-      content: input.content.trim(),
-      durationS: input.durationS,
+      content,
+      durationS,
     },
   });
 
@@ -70,8 +78,12 @@ export async function createHighlight(
 ): Promise<{ ok: boolean; error?: string }> {
   const { user, guild } = await requireGuildAccess(botId, guildDiscordId);
 
-  if (!input.word.trim()) {
-    return { ok: false, error: 'La palabra es obligatoria' };
+  const word = input.word.trim().toLowerCase();
+  if (word.length < 2 || word.length > 64) {
+    return { ok: false, error: 'La palabra debe tener entre 2 y 64 caracteres' };
+  }
+  if (!HIGHLIGHT_MODES.has(input.mode)) {
+    return { ok: false, error: 'El modo de aviso no es válido' };
   }
   if (!ID_PATTERN.test(input.userId.trim())) {
     return { ok: false, error: 'El identificador de usuario no es válido' };
@@ -83,7 +95,7 @@ export async function createHighlight(
         botId,
         guildId: guild.id,
         userId: input.userId.trim(),
-        word: input.word.trim().toLowerCase(),
+        word,
       },
     },
     update: { mode: input.mode },
@@ -91,7 +103,7 @@ export async function createHighlight(
       botId,
       guildId: guild.id,
       userId: input.userId.trim(),
-      word: input.word.trim().toLowerCase(),
+      word,
       mode: input.mode,
     },
   });
