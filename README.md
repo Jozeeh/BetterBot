@@ -33,11 +33,34 @@ Plataforma autoalojada para gestionar bots de Discord desde una interfaz web. Un
 | Voz y cumpleaños | Roles por canal de voz y anuncio de cumpleaños                                                        |
 | Personalización  | Nombre, descripción, avatar y banner por bot                                                          |
 
+### Activar y desactivar módulos
+
+Cada servidor tiene una sección **Módulos** en el panel con un interruptor por módulo. Al añadir el bot a un servidor todos los módulos empiezan desactivados, salvo la moderación, que se considera imprescindible y está siempre activa.
+
+- Un módulo desactivado no ejecuta sus comandos (el bot responde con un aviso efímero que indica dónde activarlo), no reacciona a eventos y sus tareas periódicas ignoran el servidor.
+- Desactivar un módulo no borra su configuración: al reactivarlo se recupera lo que ya estaba guardado.
+- Los ajustes existentes se conservan tal cual: un módulo que ya estaba activo sigue activo.
+- El bot comprueba el estado con una caché en memoria de diez segundos, que es lo que tarda un cambio del panel en aplicarse.
+
 ## Comandos
 
-El bot implementa 24 comandos de barra: `help`, `ping`, `config`, `prefix`, `log`, `ban`, `kick`, `timeout`, `warn`, `warns`, `purge`, `tag`, `embed`, `suggest`, `poll`, `giveaway`, `reminder`, `rank`, `leaderboard`, `level`, `autorole`, `timedrole` y `temprole`.
+El bot registra 39 comandos de barra:
 
-La cobertura está verificada por pruebas: el registro en Discord coincide exactamente con el catálogo de comandos marcados como implementados.
+| Grupo          | Comandos                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Básicos        | `help`, `ping`, `config`, `prefix`                                                                                                        |
+| Información    | `members`, `avatars`, `serverinfo`, `charinfo`, `permissions`                                                                             |
+| Moderación     | `ban`, `kick`, `timeout`, `untimeout`, `warn`, `warns`, `purge`, `softban`, `tempban`, `massban`, `report`, `lockdown`, `unlock`, `notes` |
+| Registros      | `log`                                                                                                                                     |
+| Roles y rangos | `autorole`, `timedrole`, `temprole`, `roles`, `rank`                                                                                      |
+| Contenido      | `tag`, `embed`                                                                                                                            |
+| Comunidad      | `suggest`, `poll`, `giveaway`, `reminder`                                                                                                 |
+| Niveles        | `nivel`, `leaderboard`, `level`                                                                                                           |
+| Voz            | `voicelink`                                                                                                                               |
+
+Los tags también se pueden invocar escribiendo uno de los prefijos configurados con `/prefix` seguido del nombre del tag.
+
+La cobertura está verificada por pruebas: el registro en Discord coincide exactamente con el catálogo de comandos marcados como implementados, y cada comando está asociado a su módulo o marcado como básico.
 
 ## Requisitos
 
