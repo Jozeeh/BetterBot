@@ -12,17 +12,33 @@ import { applyPunishments } from './punish';
 interface GuildAutomodConfig {
   guildRecordId: string;
   rules: EnabledRule[];
-  punishments: Punishment[];
+  /** Castigos de cada regla, indexados por su clave. */
+  punishments: Map<string, Punishment[]>;
+  /** Castigo propio de cada canal trampa. */
+  honeypotPunishments: Map<string, Punishment[]>;
   whitelistedChannels: Set<string>;
   whitelistedRoles: Set<string>;
   mediaOnlyChannels: Set<string>;
-  honeypotChannels: Set<string>;
   logChannelId: string | null;
   loadedAt: number;
 }
 
 const CACHE_TTL_MS = 60_000;
 const HISTORY_SIZE = 50;
+/** Antigüedad a partir de la cual se descarta el historial de un autor. */
+const HISTORY_MAX_AGE_MS = 15 * 60_000;
+/** Cada cuántas inserciones se purga el historial caducado. */
+const HISTORY_PRUNE_EVERY = 500;
+const DEFAULT_PUNISHMENTS: Punishment[] = [{ type: 'delete' }];
+
+/**
+ * Castigos aplicables a una regla. Una regla sin castigos válidos borra el
+ * mensaje, que es la acción mínima que describe cada regla.
+ */
+export function punishmentsFor(raw: string): Punishment[] {
+  const parsed = parsePunishments(raw);
+  return parsed.length > 0 ? parsed : DEFAULT_PUNISHMENTS;
+}
 
 /**
  * Detecta infracciones en los mensajes y aplica los castigos configurados.
@@ -33,6 +49,7 @@ export class AutomodDetector {
   private readonly botId: string;
   private readonly cache = new Map<string, GuildAutomodConfig>();
   private readonly history = new Map<string, MessageSnapshot[]>();
+  private pushes = 0;
 
   constructor(botId: string) {
     this.botId = botId;
@@ -52,7 +69,14 @@ export class AutomodDetector {
     }
 
     const config = await this.getConfig(message.guildId);
-    if (!config || config.rules.length === 0) {
+    if (!config) {
+      return;
+    }
+    if (
+      config.rules.length === 0 &&
+      config.honeypotPunishments.size === 0 &&
+      config.mediaOnlyChannels.size === 0
+    ) {
       return;
     }
 
@@ -74,7 +98,8 @@ export class AutomodDetector {
       config.whitelistedChannels.has(message.channelId) ||
       (member ? this.hasWhitelistedRole(member, config.whitelistedRoles) : false);
 
-    if (config.honeypotChannels.has(message.channelId)) {
+    const honeypot = config.honeypotPunishments.get(message.channelId);
+    if (honeypot) {
       await message.delete().catch(() => undefined);
       if (member) {
         await applyPunishments({
@@ -83,7 +108,7 @@ export class AutomodDetector {
           message,
           member,
           violation: { rule: 'honeypot', reason: 'mensaje en canal trampa' },
-          punishments: config.punishments,
+          punishments: honeypot,
           logChannelId: config.logChannelId,
         });
       }
@@ -96,6 +121,10 @@ export class AutomodDetector {
         await message.delete().catch(() => undefined);
         return;
       }
+    }
+
+    if (config.rules.length === 0) {
+      return;
     }
 
     const violations = evaluateMessage({
@@ -118,7 +147,7 @@ export class AutomodDetector {
         message,
         member,
         violation,
-        punishments: config.punishments,
+        punishments: config.punishments.get(violation.rule) ?? DEFAULT_PUNISHMENTS,
         logChannelId: config.logChannelId,
       });
 
@@ -166,6 +195,25 @@ export class AutomodDetector {
       list.splice(0, list.length - HISTORY_SIZE);
     }
     this.history.set(key, list);
+
+    this.pushes += 1;
+    if (this.pushes % HISTORY_PRUNE_EVERY === 0) {
+      this.pruneHistory(Date.now());
+    }
+  }
+
+  /** Elimina el historial de autores sin actividad reciente. */
+  pruneHistory(now: number): void {
+    for (const [key, list] of this.history) {
+      const last = list[list.length - 1];
+      if (!last || now - last.timestamp > HISTORY_MAX_AGE_MS) {
+        this.history.delete(key);
+      }
+    }
+  }
+
+  get historySize(): number {
+    return this.history.size;
   }
 
   private async getConfig(guildDiscordId: string): Promise<GuildAutomodConfig | null> {
@@ -191,9 +239,11 @@ export class AutomodDetector {
     ]);
 
     const enabled: EnabledRule[] = [];
-    let punishments: Punishment[] = [];
+    const punishments = new Map<string, Punishment[]>();
     const mediaOnlyChannels = new Set<string>();
-    const honeypotChannels = new Set(honeypots.map((entry) => entry.channelId));
+    const honeypotPunishments = new Map(
+      honeypots.map((entry) => [entry.channelId, punishmentsFor(entry.punishment)] as const),
+    );
 
     for (const rule of rules) {
       if (!rule.enabled) {
@@ -219,9 +269,7 @@ export class AutomodDetector {
         values,
       });
 
-      if (rule.punishment !== '[]') {
-        punishments = parsePunishments(rule.punishment);
-      }
+      punishments.set(rule.rule, punishmentsFor(rule.punishment));
     }
 
     const whitelistedChannels = new Set(
@@ -238,7 +286,7 @@ export class AutomodDetector {
       whitelistedChannels,
       whitelistedRoles,
       mediaOnlyChannels,
-      honeypotChannels,
+      honeypotPunishments,
       logChannelId: logConfig?.channelId ?? null,
       loadedAt: Date.now(),
     };
