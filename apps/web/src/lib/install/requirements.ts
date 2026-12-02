@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { access, constants, mkdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolveFromRoot } from '../paths';
 import { dataDirectory } from './state';
 
 export interface RequirementCheck {
@@ -35,7 +35,7 @@ async function checkDataDirectory(): Promise<RequirementCheck> {
 }
 
 async function checkStorageDirectory(): Promise<RequirementCheck> {
-  const dir = resolve(process.env.STORAGE_DIR ?? 'storage');
+  const dir = resolveFromRoot(process.env.STORAGE_DIR ?? 'storage');
   try {
     if (!existsSync(dir)) {
       await mkdir(dir, { recursive: true });

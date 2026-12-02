@@ -1,8 +1,9 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { resolveFromRoot } from '../paths';
 
-const DATA_DIR = resolve(process.env.DATA_DIR ?? 'data');
+const DATA_DIR = resolveFromRoot(process.env.DATA_DIR ?? 'data');
 const INSTALL_LOCK = resolve(DATA_DIR, 'install.lock');
 const INSTALL_STATE = resolve(DATA_DIR, 'install-state.json');
 
