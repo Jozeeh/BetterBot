@@ -46,6 +46,12 @@ export default async function GuildPage({
     'auto-purge': `/dashboard/${botId}/g/${guildId}/auto-purge`,
     roles: `/dashboard/${botId}/g/${guildId}/roles`,
     reactionroles: `/dashboard/${botId}/g/${guildId}/reactionroles`,
+    logging: `/dashboard/${botId}/g/${guildId}/logging`,
+    welcome: `/dashboard/${botId}/g/${guildId}/welcome`,
+    levels: `/dashboard/${botId}/g/${guildId}/levels`,
+    suggestions: `/dashboard/${botId}/g/${guildId}/suggestions`,
+    starboard: `/dashboard/${botId}/g/${guildId}/starboard`,
+    feeds: `/dashboard/${botId}/g/${guildId}/feeds`,
   };
 
   return (
