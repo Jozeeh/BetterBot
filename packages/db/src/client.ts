@@ -1,5 +1,7 @@
 import { PrismaClient } from '../generated/client/index.js';
 
+export { PrismaClient };
+
 declare global {
   // eslint-disable-next-line no-var
   var __betterbotPrisma: PrismaClient | undefined;

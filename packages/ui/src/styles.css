@@ -1,0 +1,23 @@
+@theme {
+  --color-surface: #0b0d12;
+  --color-surface-raised: #12151d;
+  --color-surface-overlay: #191d27;
+  --color-border-subtle: #232833;
+  --color-border-strong: #333a48;
+  --color-text-primary: #eef1f6;
+  --color-text-secondary: #9aa4b5;
+  --color-text-muted: #6b7484;
+  --color-accent: #5865f2;
+  --color-accent-hover: #4752c4;
+  --color-accent-soft: #1c2040;
+  --color-success: #3ba55d;
+  --color-warning: #faa61a;
+  --color-danger: #ed4245;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+}
