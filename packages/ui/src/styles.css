@@ -1,22 +1,72 @@
-@theme {
-  --color-surface: #0b0d12;
-  --color-surface-raised: #12151d;
-  --color-surface-overlay: #191d27;
-  --color-border-subtle: #232833;
-  --color-border-strong: #333a48;
-  --color-text-primary: #eef1f6;
-  --color-text-secondary: #9aa4b5;
-  --color-text-muted: #6b7484;
-  --color-accent: #5865f2;
-  --color-accent-hover: #4752c4;
-  --color-accent-soft: #1c2040;
-  --color-success: #3ba55d;
-  --color-warning: #faa61a;
-  --color-danger: #ed4245;
+/*
+ * Tokens semánticos del panel. `:root` define el tema claro y `[data-theme='dark']`
+ * lo sobrescribe; las utilidades de Tailwind se mapean con `@theme inline` para que
+ * las clases existentes cambien con el tema sin tocar los componentes.
+ */
+:root {
+  color-scheme: light;
 
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --surface: #f5f6f8;
+  --surface-raised: #ffffff;
+  --surface-overlay: #e9ecf2;
+  --border-subtle: #dfe3ea;
+  --border-strong: #c3c9d4;
+  --text-primary: #14161a;
+  --text-secondary: #5b6472;
+  --text-muted: #646d7c;
+  --accent: #5865f2;
+  --accent-hover: #4752c4;
+  --accent-soft: #e8eaff;
+  --success: #1a7f37;
+  --warning: #9a6700;
+  --danger: #cf222e;
+  --on-accent: #ffffff;
+  --overlay-scrim: rgb(20 22 26 / 0.45);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface: #0b0d12;
+  --surface-raised: #12151d;
+  --surface-overlay: #191d27;
+  --border-subtle: #232833;
+  --border-strong: #333a48;
+  --text-primary: #eef1f6;
+  --text-secondary: #9aa4b5;
+  --text-muted: #6b7484;
+  --accent: #5865f2;
+  --accent-hover: #4752c4;
+  --accent-soft: #1c2040;
+  --success: #3ba55d;
+  --warning: #faa61a;
+  --danger: #ed4245;
+  --on-accent: #ffffff;
+  --overlay-scrim: rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-on-accent: var(--on-accent);
+  --color-overlay-scrim: var(--overlay-scrim);
+
+  /* Radios contenidos (4-6 px) para el estilo flat moderno. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.375rem;
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
