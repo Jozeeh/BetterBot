@@ -78,6 +78,7 @@ El panel comprueba si hay una versión más reciente publicada en GitHub consult
 - Indica si estás en la última versión, si hay una versión nueva disponible, si todavía no hay releases publicadas o si no se pudo comprobar.
 - El enlace **Actualizaciones** de la barra lateral muestra un indicador «Nueva» cuando hay una actualización disponible.
 - La variable opcional `GITHUB_TOKEN` sube el límite de peticiones de la API de GitHub; sin ella funciona igual con el límite público. Con `UPDATE_REPO=owner/repo` se puede consultar otro repositorio.
+- `BETTERBOT_DEPLOY=docker` fuerza la detección de Docker (útil en contenedores que no tienen `/.dockerenv`) para mostrar las instrucciones de actualización del contenedor.
 
 ## Comandos
 
@@ -182,6 +183,7 @@ Las migraciones se generan con Prisma y se aplican automáticamente durante la i
 | `APP_URL`           | Dirección pública de la instancia                                          | `http://localhost:3000`    |
 | `APP_KEY`           | Clave de cifrado para datos sensibles                                      | Generada en la instalación |
 | `GITHUB_TOKEN`      | Token opcional de GitHub para subir el límite de la API de actualizaciones | —                          |
+| `BETTERBOT_DEPLOY`  | Fuerza el modo de despliegue (por ejemplo `docker`)                        | Detectado automáticamente  |
 | `DATA_DIR`          | Directorio de datos de la instancia                                        | `data`                     |
 | `STORAGE_DIR`       | Directorio de archivos subidos                                             | `storage`                  |
 | `REDIS_URL`         | Conexión a Redis (modo escalable)                                          | —                          |
