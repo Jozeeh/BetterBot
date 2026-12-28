@@ -70,6 +70,15 @@ Un usuario sin acceso a un bot no lo ve en la lista y recibe 404 si abre su dire
 
 Para iniciar sesión se puede usar el correo o el nombre de usuario indistintamente, sin distinguir mayúsculas.
 
+## Actualizaciones
+
+El panel comprueba si hay una versión más reciente publicada en GitHub consultando la última release del repositorio oficial (`Jozeeh/BetterBot`). La respuesta se guarda en caché durante una hora y se puede forzar desde **Actualizaciones** (`/dashboard/update`), una página visible solo para el administrador de la instancia.
+
+- Muestra la versión actual, la última versión publicada, la fecha de publicación y las notas de la release en texto plano, con enlace a la release en GitHub.
+- Indica si estás en la última versión, si hay una versión nueva disponible, si todavía no hay releases publicadas o si no se pudo comprobar.
+- El enlace **Actualizaciones** de la barra lateral muestra un indicador «Nueva» cuando hay una actualización disponible.
+- La variable opcional `GITHUB_TOKEN` sube el límite de peticiones de la API de GitHub; sin ella funciona igual con el límite público. Con `UPDATE_REPO=owner/repo` se puede consultar otro repositorio.
+
 ## Comandos
 
 El bot registra 39 comandos de barra:
@@ -166,16 +175,17 @@ Las migraciones se generan con Prisma y se aplican automáticamente durante la i
 
 ## Variables de entorno
 
-| Variable            | Descripción                           | Predeterminado             |
-| ------------------- | ------------------------------------- | -------------------------- |
-| `DATABASE_URL`      | Cadena de conexión a la base de datos | —                          |
-| `DATABASE_PROVIDER` | `sqlite`, `mysql` o `postgresql`      | `postgresql`               |
-| `APP_URL`           | Dirección pública de la instancia     | `http://localhost:3000`    |
-| `APP_KEY`           | Clave de cifrado para datos sensibles | Generada en la instalación |
-| `DATA_DIR`          | Directorio de datos de la instancia   | `data`                     |
-| `STORAGE_DIR`       | Directorio de archivos subidos        | `storage`                  |
-| `REDIS_URL`         | Conexión a Redis (modo escalable)     | —                          |
-| `INSTANCE_MODE`     | `lite` o `scale`                      | `lite`                     |
+| Variable            | Descripción                                                                | Predeterminado             |
+| ------------------- | -------------------------------------------------------------------------- | -------------------------- |
+| `DATABASE_URL`      | Cadena de conexión a la base de datos                                      | —                          |
+| `DATABASE_PROVIDER` | `sqlite`, `mysql` o `postgresql`                                           | `postgresql`               |
+| `APP_URL`           | Dirección pública de la instancia                                          | `http://localhost:3000`    |
+| `APP_KEY`           | Clave de cifrado para datos sensibles                                      | Generada en la instalación |
+| `GITHUB_TOKEN`      | Token opcional de GitHub para subir el límite de la API de actualizaciones | —                          |
+| `DATA_DIR`          | Directorio de datos de la instancia                                        | `data`                     |
+| `STORAGE_DIR`       | Directorio de archivos subidos                                             | `storage`                  |
+| `REDIS_URL`         | Conexión a Redis (modo escalable)                                          | —                          |
+| `INSTANCE_MODE`     | `lite` o `scale`                                                           | `lite`                     |
 
 ## Desarrollo
 
