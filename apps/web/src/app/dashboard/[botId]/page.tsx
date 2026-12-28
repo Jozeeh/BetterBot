@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Badge, StatusDot } from '@betterbot/ui';
+import { Avatar, Badge, StatusDot } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
 import { requireBotAccess } from '@/lib/auth/bot-access';
 import { BOT_ROLE_LABELS } from '@/lib/auth/roles';
@@ -33,9 +33,7 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
       </nav>
 
       <header className="mb-8 flex items-start gap-4">
-        <span className="flex size-14 items-center justify-center rounded-full bg-surface-overlay text-base font-semibold text-text-secondary">
-          {bot.name.slice(0, 2).toUpperCase()}
-        </span>
+        <Avatar src={bot.avatarUrl} name={bot.name} size="xl" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold text-text-primary">{bot.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -104,9 +102,7 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
                   href={`/dashboard/${bot.id}/g/${guild.discordId}`}
                   className="flex items-center gap-3 rounded-md border border-border-subtle bg-surface-raised px-3 py-2.5 transition-colors hover:border-border-strong"
                 >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-overlay text-xs font-medium text-text-secondary">
-                    {guild.name.slice(0, 2).toUpperCase()}
-                  </span>
+                  <Avatar src={guild.iconUrl} name={guild.name} size="md" shape="square" />
                   <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
                     {guild.name}
                   </span>

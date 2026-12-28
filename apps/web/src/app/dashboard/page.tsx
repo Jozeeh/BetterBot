@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Badge, StatusDot } from '@betterbot/ui';
+import { Avatar, Badge, StatusDot } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
 import { getSessionUser } from '@/lib/auth/session';
 import { accessibleBotsWhere } from '@/lib/auth/bot-access';
@@ -29,7 +29,7 @@ export default async function DashboardPage() {
         </div>
         <Link
           href="/dashboard/bots/new"
-          className="inline-flex h-10 shrink-0 items-center rounded-md bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+          className="inline-flex h-10 shrink-0 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
         >
           Añadir bot
         </Link>
@@ -49,9 +49,7 @@ export default async function DashboardPage() {
                 href={`/dashboard/${bot.id}`}
                 className="flex items-start gap-4 rounded-lg border border-border-subtle bg-surface-raised p-4 transition-colors hover:border-border-strong"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-overlay text-sm font-semibold text-text-secondary">
-                  {bot.name.slice(0, 2).toUpperCase()}
-                </span>
+                <Avatar src={bot.avatarUrl} name={bot.name} size="lg" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-text-primary">
                     {bot.name}
