@@ -1,9 +1,16 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button } from '@betterbot/ui';
 import { Check, Circle, Loader2, RefreshCw, X } from 'lucide-react';
 import { startUpdate } from './actions';
+import {
+  RELOAD_AFTER_DONE_MS,
+  nextNullPollCount,
+  panelStatusMessage,
+  shouldReloadAfterDone,
+  shouldStopPollingAfterNulls,
+} from './panel-logic';
 import type { DeploymentInfo } from '@/lib/update/deployment';
 import type { UpdateState, UpdateStepState } from '@/lib/update/state';
 
@@ -37,24 +44,33 @@ export function UpdatePanel({ deployment, tag, initialState }: UpdatePanelProps)
   const [updateState, setUpdateState] = useState<UpdateState | null>(initialState);
   const [logLines, setLogLines] = useState<string[]>([]);
   const [polling, setPolling] = useState(initialState?.status === 'running');
+  const [starting, setStarting] = useState(false);
   const [actionState, formAction, pending] = useActionState(startUpdate, null);
+  const finishedHereRef = useRef(false);
+  const nullPollsRef = useRef(0);
 
   const canAutoUpdate =
     deployment.mode === 'git' && deployment.clean && deployment.canUpdate && Boolean(tag);
 
   useEffect(() => {
-    if (actionState?.ok) {
-      setPolling(true);
+    if (!actionState?.ok) {
+      return;
     }
+    finishedHereRef.current = false;
+    nullPollsRef.current = 0;
+    setUpdateState(null);
+    setLogLines([]);
+    setStarting(true);
+    setPolling(true);
   }, [actionState]);
 
   useEffect(() => {
-    if (updateState?.status !== 'done') {
+    if (!shouldReloadAfterDone(updateState?.status ?? null, finishedHereRef.current)) {
       return;
     }
     const timer = setTimeout(() => {
       window.location.reload();
-    }, 4000);
+    }, RELOAD_AFTER_DONE_MS);
     return () => clearTimeout(timer);
   }, [updateState?.status]);
 
@@ -78,7 +94,18 @@ export function UpdatePanel({ deployment, tag, initialState }: UpdatePanelProps)
           return;
         }
         if (data.state) {
+          nullPollsRef.current = nextNullPollCount(nullPollsRef.current, data.state);
+          setStarting(false);
+          if (data.state.status === 'done') {
+            finishedHereRef.current = true;
+          }
           setUpdateState(data.state);
+        } else {
+          nullPollsRef.current = nextNullPollCount(nullPollsRef.current, null);
+          if (shouldStopPollingAfterNulls(nullPollsRef.current)) {
+            setPolling(false);
+            setStarting(false);
+          }
         }
         if (Array.isArray(data.log)) {
           setLogLines(data.log);
@@ -184,50 +211,54 @@ export function UpdatePanel({ deployment, tag, initialState }: UpdatePanelProps)
         </div>
       )}
 
-      {updateState && (
+      {(updateState || starting) && (
         <div className="mt-5 border-t border-border-subtle pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-text-primary">
-              {updateState.status === 'done'
-                ? 'Actualización instalada. Reiniciando el panel…'
-                : updateState.message}
+              {panelStatusMessage(updateState, starting, finishedHereRef.current)}
             </p>
-            <Badge
-              tone={
-                updateState.status === 'error'
-                  ? 'danger'
+            {updateState && (
+              <Badge
+                tone={
+                  updateState.status === 'error'
+                    ? 'danger'
+                    : updateState.status === 'done'
+                      ? 'success'
+                      : 'warning'
+                }
+              >
+                {updateState.status === 'running'
+                  ? 'En curso'
                   : updateState.status === 'done'
-                    ? 'success'
-                    : 'warning'
-              }
-            >
-              {updateState.status === 'running'
-                ? 'En curso'
-                : updateState.status === 'done'
-                  ? 'Completada'
-                  : 'Error'}
-            </Badge>
+                    ? 'Completada'
+                    : 'Error'}
+              </Badge>
+            )}
           </div>
 
-          <ol className="mt-4 space-y-2">
-            {updateState.steps.map((step) => (
-              <li key={step.name} className="flex items-start gap-2.5 text-sm">
-                <StepIcon status={step.status} />
-                <span className="min-w-0 flex-1">
-                  <span
-                    className={step.status === 'pending' ? 'text-text-muted' : 'text-text-primary'}
-                  >
-                    {step.name}
-                  </span>
-                  {step.detail && (
-                    <span className="mt-0.5 block break-words text-xs text-text-secondary">
-                      {step.detail}
+          {updateState && (
+            <ol className="mt-4 space-y-2">
+              {updateState.steps.map((step) => (
+                <li key={step.name} className="flex items-start gap-2.5 text-sm">
+                  <StepIcon status={step.status} />
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={
+                        step.status === 'pending' ? 'text-text-muted' : 'text-text-primary'
+                      }
+                    >
+                      {step.name}
                     </span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ol>
+                    {step.detail && (
+                      <span className="mt-0.5 block break-words text-xs text-text-secondary">
+                        {step.detail}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
 
           {logLines.length > 0 && (
             <pre className="mt-4 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border-subtle bg-surface-overlay px-3 py-2 font-mono text-[11px] text-text-secondary">
