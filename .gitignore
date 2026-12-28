@@ -30,6 +30,9 @@ logs/
 # Prisma generado
 packages/db/generated/
 
+# Archivos generados por next dev
+apps/web/AGENTS.md
+
 # Editores
 .vscode/*
 !.vscode/extensions.json
