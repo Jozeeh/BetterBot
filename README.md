@@ -94,7 +94,7 @@ Al pulsar el botón se lanza `scripts/update.mjs vX.Y.Z` en segundo plano y el p
 
 1. **comprobar**: verifica que `origin` es el repositorio oficial y que no hay cambios locales.
 2. **descargar**: ejecuta `git fetch --tags --force origin`.
-3. **cambiar versión**: ejecuta `git checkout --detach vX.Y.Z`.
+3. **cambiar versión**: ejecuta `git checkout -B deploy vX.Y.Z` (deja el repositorio en la rama local `deploy` apuntando al tag instalado).
 4. **instalar dependencias**: ejecuta `pnpm install --frozen-lockfile`.
 5. **generar Prisma**: ejecuta `pnpm --filter @betterbot/db generate`.
 6. **compilar**: ejecuta `pnpm build` con `DATABASE_URL` y `DATABASE_PROVIDER` de placeholder si no están definidos en el entorno.
