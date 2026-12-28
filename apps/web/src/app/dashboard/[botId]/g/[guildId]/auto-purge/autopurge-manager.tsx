@@ -137,7 +137,7 @@ export function AutopurgeManager({
       <div>
         <h2 className="mb-3 text-sm font-medium text-text-primary">Reglas activas</h2>
         {items.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
+          <p className="rounded-lg border border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
             No hay canales configurados.
           </p>
         ) : (

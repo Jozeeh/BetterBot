@@ -531,14 +531,14 @@ export function EmbedsManager({
           <div className="rounded-md border border-border-subtle p-3">
             <p className="mb-2 text-xs font-medium text-text-secondary">Vista previa</p>
             <div
-              className="rounded border-l-4 bg-[#2b2d31] p-3"
+              className="rounded border border-l-4 border-border-subtle bg-surface p-3"
               style={{ borderLeftColor: color ?? '#5865f2' }}
             >
               {draft.author?.name && (
                 <p className="text-xs font-medium text-text-primary">{draft.author.name}</p>
               )}
               {draft.title && (
-                <p className="mt-1 text-sm font-semibold text-[#00a8fc]">{draft.title}</p>
+                <p className="mt-1 text-sm font-semibold text-accent">{draft.title}</p>
               )}
               {draft.description && (
                 <p className="mt-1 whitespace-pre-wrap break-words text-xs text-text-secondary">
@@ -675,7 +675,7 @@ export function EmbedsManager({
           </div>
         )}
         {items.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
+          <p className="rounded-lg border border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
             No hay plantillas guardadas.
           </p>
         ) : (

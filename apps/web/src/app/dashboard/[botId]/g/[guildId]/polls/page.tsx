@@ -55,7 +55,7 @@ export default async function PollsPage({
       />
 
       {polls.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border-strong px-4 py-12 text-center text-sm text-text-secondary">
+        <p className="rounded-lg border border-border-strong px-4 py-12 text-center text-sm text-text-secondary">
           No hay encuestas registradas.
         </p>
       ) : (

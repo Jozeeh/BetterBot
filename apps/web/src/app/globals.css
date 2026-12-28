@@ -14,22 +14,26 @@ body {
   height: 100%;
 }
 
+html {
+  background-color: var(--surface);
+}
+
 body {
-  background-color: var(--color-surface);
-  color: var(--color-text-primary);
+  background-color: var(--surface);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background-color: var(--color-accent);
-  color: white;
+  background-color: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Barra de desplazamiento discreta para la navegación lateral. */
 .sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .sidebar-scroll::-webkit-scrollbar {
@@ -41,6 +45,6 @@ body {
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--color-border-strong);
+  background-color: var(--border-strong);
   border-radius: 9999px;
 }

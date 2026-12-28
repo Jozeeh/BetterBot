@@ -150,7 +150,7 @@ export default async function ModerationPage({
       </div>
 
       {cases.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border-strong px-4 py-12 text-center text-sm text-text-secondary">
+        <p className="rounded-lg border border-border-strong px-4 py-12 text-center text-sm text-text-secondary">
           No hay casos registrados todavía.
         </p>
       ) : (

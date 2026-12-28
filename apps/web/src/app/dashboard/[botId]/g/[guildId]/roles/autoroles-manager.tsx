@@ -117,7 +117,7 @@ export function AutorolesManager({
         <section>
           <h2 className="mb-3 text-sm font-medium text-text-primary">Autoroles</h2>
           {auto.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border-strong px-4 py-6 text-center text-xs text-text-secondary">
+            <p className="rounded-lg border border-border-strong px-4 py-6 text-center text-xs text-text-secondary">
               Sin autoroles
             </p>
           ) : (
@@ -141,7 +141,7 @@ export function AutorolesManager({
         <section>
           <h2 className="mb-3 text-sm font-medium text-text-primary">Roles programados</h2>
           {timed.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border-strong px-4 py-6 text-center text-xs text-text-secondary">
+            <p className="rounded-lg border border-border-strong px-4 py-6 text-center text-xs text-text-secondary">
               Sin roles programados
             </p>
           ) : (

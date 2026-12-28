@@ -16,7 +16,7 @@ export function StepIndicator({ steps, current }: { steps: InstallStepItem[]; cu
           <li key={step.key} className="flex items-center gap-2">
             <span
               className={[
-                'flex size-6 items-center justify-center rounded-full text-[11px] font-semibold',
+                'flex size-6 items-center justify-center rounded-md text-[11px] font-semibold',
                 state === 'done'
                   ? 'bg-success text-white'
                   : state === 'current'

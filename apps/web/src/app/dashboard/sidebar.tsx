@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, LogOut, Menu, Server, Users, X } from 'lucide-react';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { botModules, guildModules, type ModuleDefinition } from './modules';
 
 export interface SidebarGuild {
@@ -172,7 +173,7 @@ export function DashboardSidebar({
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          className="fixed inset-0 z-30 bg-overlay-scrim lg:hidden"
           aria-hidden="true"
         />
       )}
@@ -399,6 +400,10 @@ export function DashboardSidebar({
               <span className="truncate">Usuarios</span>
             </Link>
           )}
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs text-text-muted">Tema</span>
+            <ThemeToggle />
+          </div>
           <div className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate text-xs text-text-secondary">{user.username}</span>
             <form action="/api/logout" method="post">

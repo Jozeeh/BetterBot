@@ -265,7 +265,7 @@ export function TagsManager({
       <section>
         <h2 className="mb-3 text-sm font-medium text-text-primary">Tags ({tagItems.length})</h2>
         {tagItems.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border-strong px-4 py-6 text-center text-sm text-text-secondary">
+          <p className="rounded-lg border border-border-strong px-4 py-6 text-center text-sm text-text-secondary">
             No hay tags creados.
           </p>
         ) : (
