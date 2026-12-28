@@ -38,26 +38,30 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
         <span className="text-text-secondary">{bot.name}</span>
       </nav>
 
-      <header className="mb-8 flex items-start gap-4">
-        <Avatar src={bot.avatarUrl} name={bot.name} size="xl" />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-semibold text-text-primary">{bot.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <StatusDot
-              status={
-                bot.status === 'online' ? 'online' : bot.status === 'error' ? 'error' : 'pending'
-              }
-              label={bot.status}
-            />
-            <Badge>{bot._count.guilds} servidores</Badge>
-            <Badge>{bot._count.tags} tags</Badge>
-            <Badge>{bot._count.modCases} casos</Badge>
-            <Badge tone={access.canWrite ? 'neutral' : 'warning'}>
-              {BOT_ROLE_LABELS[access.role]}
-            </Badge>
+      <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start">
+        <div className="flex min-w-0 flex-1 items-start gap-4">
+          <Avatar src={bot.avatarUrl} name={bot.name} size="xl" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-semibold text-text-primary">{bot.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <StatusDot
+                status={
+                  bot.status === 'online' ? 'online' : bot.status === 'error' ? 'error' : 'pending'
+                }
+                label={bot.status}
+              />
+              <Badge>
+                {bot._count.guilds === 1 ? '1 servidor' : `${bot._count.guilds} servidores`}
+              </Badge>
+              <Badge>{bot._count.tags} tags</Badge>
+              <Badge>{bot._count.modCases} casos</Badge>
+              <Badge tone={access.canWrite ? 'neutral' : 'warning'}>
+                {BOT_ROLE_LABELS[access.role]}
+              </Badge>
+            </div>
           </div>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
           <Link
             href={`/dashboard/${bot.id}/commands`}
             className="inline-flex h-9 items-center rounded-md border border-border-strong px-3 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
@@ -137,7 +141,9 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
                     </div>
                     <div className="mt-auto flex items-center justify-between gap-3">
                       <span className="text-xs text-text-muted">
-                        {activeModules} módulos activos
+                        {activeModules === 1
+                          ? '1 módulo activo'
+                          : `${activeModules} módulos activos`}
                       </span>
                       <span className="inline-flex h-8 shrink-0 items-center rounded-md border border-border-strong px-3 text-xs font-medium text-text-secondary transition-colors group-hover:border-text-muted group-hover:text-text-primary">
                         Configurar

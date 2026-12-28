@@ -76,7 +76,9 @@ export default async function DashboardPage() {
                             : 'Pendiente'
                       }
                     />
-                    <Badge>{bot._count.guilds} servidores</Badge>
+                    <Badge>
+                      {bot._count.guilds === 1 ? '1 servidor' : `${bot._count.guilds} servidores`}
+                    </Badge>
                   </span>
                 </span>
               </Link>
