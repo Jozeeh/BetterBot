@@ -17,7 +17,7 @@ export class BotManager {
   async startAll(): Promise<void> {
     const bots = await prisma.bot.findMany({
       where: { enabled: true },
-      select: { id: true, name: true, discordAppId: true, tokenEnc: true },
+      select: { id: true, name: true, discordAppId: true, tokenEnc: true, avatarUrl: true },
     });
 
     if (bots.length === 0) {
@@ -73,7 +73,7 @@ export class BotManager {
     await this.stop(botId);
     const bot = await prisma.bot.findUnique({
       where: { id: botId },
-      select: { id: true, name: true, discordAppId: true, tokenEnc: true },
+      select: { id: true, name: true, discordAppId: true, tokenEnc: true, avatarUrl: true },
     });
     if (bot) {
       await this.start(bot);

@@ -21,6 +21,7 @@ interface ValidationResult {
   ok: boolean;
   message: string;
   name?: string;
+  avatarUrl?: string | null;
   inviteUrl?: string;
 }
 

@@ -49,6 +49,7 @@ export default async function NewBotPage() {
         discordAppId: appId,
         tokenEnc: encryptSecret(token, appKey),
         publicKey: publicKey || null,
+        avatarUrl: validation.avatarUrl ?? null,
         status: 'pending',
       },
     });
