@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, ChevronRight, LogOut, Menu, Server, Users, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, LogOut, Menu, RefreshCw, Server, Users, X } from 'lucide-react';
 import { Avatar } from '@betterbot/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { APP_VERSION } from '@/lib/version';
 import { botModules, guildModules, type ModuleDefinition } from './modules';
 
 export interface SidebarGuild {
@@ -25,9 +26,11 @@ export interface SidebarBot {
 export function DashboardSidebar({
   user,
   bots,
+  updateAvailable,
 }: {
   user: { username: string; isInstanceAdmin: boolean };
   bots: SidebarBot[];
+  updateAvailable: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -40,9 +43,11 @@ export function DashboardSidebar({
   const botMatch = pathname.match(/^\/dashboard\/([^/]+)/);
   const guildMatch = pathname.match(/^\/dashboard\/[^/]+\/g\/([^/]+)/);
 
-  // `bots` y `users` son rutas propias del panel, no identificadores de bot.
+  // `bots`, `users` y `update` son rutas propias del panel, no identificadores de bot.
   const activeBotId =
-    botMatch?.[1] && botMatch[1] !== 'bots' && botMatch[1] !== 'users' ? botMatch[1] : null;
+    botMatch?.[1] && botMatch[1] !== 'bots' && botMatch[1] !== 'users' && botMatch[1] !== 'update'
+      ? botMatch[1]
+      : null;
   const activeBot = bots.find((bot) => bot.id === activeBotId) ?? null;
   const guilds = activeBot?.guilds ?? [];
   const activeGuildId = guildMatch?.[1] ?? null;
@@ -328,26 +333,49 @@ export function DashboardSidebar({
 
         <div className="border-t border-border-subtle px-3 py-3">
           {user.isInstanceAdmin && (
-            <Link
-              href="/dashboard/users"
-              onClick={closeAll}
-              className={[
-                'mb-2 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors',
-                pathname.startsWith('/dashboard/users')
-                  ? 'bg-accent-soft text-text-primary'
-                  : 'text-text-secondary hover:bg-surface-overlay hover:text-text-primary',
-              ].join(' ')}
-            >
-              <Users size={15} className="shrink-0" />
-              <span className="truncate">Usuarios</span>
-            </Link>
+            <>
+              <Link
+                href="/dashboard/users"
+                onClick={closeAll}
+                className={[
+                  'mb-2 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors',
+                  pathname.startsWith('/dashboard/users')
+                    ? 'bg-accent-soft text-text-primary'
+                    : 'text-text-secondary hover:bg-surface-overlay hover:text-text-primary',
+                ].join(' ')}
+              >
+                <Users size={15} className="shrink-0" />
+                <span className="truncate">Usuarios</span>
+              </Link>
+              <Link
+                href="/dashboard/update"
+                onClick={closeAll}
+                className={[
+                  'mb-2 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors',
+                  pathname === '/dashboard/update'
+                    ? 'bg-accent-soft text-text-primary'
+                    : 'text-text-secondary hover:bg-surface-overlay hover:text-text-primary',
+                ].join(' ')}
+              >
+                <RefreshCw size={15} className="shrink-0" />
+                <span className="truncate">Actualizaciones</span>
+                {updateAvailable && (
+                  <span className="ml-auto shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                    Nueva
+                  </span>
+                )}
+              </Link>
+            </>
           )}
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-xs text-text-muted">Tema</span>
             <ThemeToggle />
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-xs text-text-secondary">{user.username}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-xs text-text-secondary">{user.username}</span>
+              <span className="shrink-0 text-[10px] text-text-muted">v{APP_VERSION}</span>
+            </span>
             <form action="/api/logout" method="post">
               <button
                 type="submit"

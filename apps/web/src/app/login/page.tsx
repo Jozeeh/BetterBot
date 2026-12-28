@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { Alert, Button, Input } from '@betterbot/ui';
 import { defaultLocale, getDictionary } from '@betterbot/i18n';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { APP_VERSION } from '@/lib/version';
 import { isInstalled } from '@/lib/install/state';
 import { authenticate, createSession, getSessionUser } from '@/lib/auth/session';
 
@@ -100,6 +101,8 @@ export default async function LoginPage({
             {t.submit}
           </Button>
         </form>
+
+        <p className="mt-6 text-center text-[11px] text-text-muted">v{APP_VERSION}</p>
       </div>
     </main>
   );
