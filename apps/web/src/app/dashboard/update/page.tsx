@@ -2,7 +2,10 @@ import { notFound, redirect } from 'next/navigation';
 import { Badge, Button } from '@betterbot/ui';
 import { getSessionUser } from '@/lib/auth/session';
 import { getUpdateStatus } from '@/lib/update/check';
+import { detectDeployment, isValidReleaseTag, normalizeReleaseTag } from '@/lib/update/deployment';
+import { readUpdateState } from '@/lib/update/state';
 import { refreshUpdateStatus } from './actions';
+import { UpdatePanel } from './update-panel';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +36,11 @@ export default async function UpdatePage() {
 
   const status = await getUpdateStatus();
   const { release } = status;
+  const [deployment, initialState] = await Promise.all([detectDeployment(), readUpdateState()]);
+  const tag =
+    status.updateAvailable && release && isValidReleaseTag(release.tagName)
+      ? normalizeReleaseTag(release.tagName)
+      : null;
 
   const stateMessage = status.error
     ? `No se pudo comprobar: ${status.error}`
@@ -103,6 +111,8 @@ export default async function UpdatePage() {
           </div>
         </dl>
       </section>
+
+      <UpdatePanel deployment={deployment} tag={tag} initialState={initialState} />
 
       {release ? (
         <section className="rounded-lg border border-border-subtle bg-surface-raised p-6">

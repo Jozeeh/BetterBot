@@ -78,6 +78,35 @@ El panel comprueba si hay una versión más reciente publicada en GitHub consult
 - Indica si estás en la última versión, si hay una versión nueva disponible, si todavía no hay releases publicadas o si no se pudo comprobar.
 - El enlace **Actualizaciones** de la barra lateral muestra un indicador «Nueva» cuando hay una actualización disponible.
 - La variable opcional `GITHUB_TOKEN` sube el límite de peticiones de la API de GitHub; sin ella funciona igual con el límite público. Con `UPDATE_REPO=owner/repo` se puede consultar otro repositorio.
+- `BETTERBOT_DEPLOY=docker` fuerza la detección de Docker (útil en contenedores que no tienen `/.dockerenv`) para mostrar las instrucciones de actualización del contenedor.
+
+### Actualizar desde el panel
+
+Cuando el despliegue lo permite y hay una versión nueva, la página **Actualizaciones** muestra el botón **Actualizar a vX.Y.Z** (solo para el administrador de la instancia). El panel avisa de que se descargan los cambios, se instalan dependencias y se compila, y de que el panel se reinicia al terminar.
+
+Requisitos para la actualización automática:
+
+- Un checkout git con el remoto `origin` apuntando al repositorio oficial `Jozeeh/BetterBot` (HTTPS o SSH) y con `pnpm-lock.yaml` y `apps/web/scripts/start.mjs`.
+- El árbol de trabajo limpio (`git status --porcelain` vacío). Si hay cambios locales, el botón no aparece y se muestra un aviso.
+- Una build de producción arrancada con `pnpm start` (`scripts/start.mjs`), no con `pnpm dev`.
+
+Al pulsar el botón se lanza `scripts/update.mjs vX.Y.Z` en segundo plano y el panel consulta el estado cada dos segundos mostrando los pasos, su detalle y las últimas líneas del registro. Los pasos son:
+
+1. **comprobar**: verifica que `origin` es el repositorio oficial y que no hay cambios locales.
+2. **descargar**: ejecuta `git fetch --tags --force origin`.
+3. **cambiar versión**: ejecuta `git checkout --detach vX.Y.Z`.
+4. **instalar dependencias**: ejecuta `pnpm install --frozen-lockfile`.
+5. **generar Prisma**: ejecuta `pnpm --filter @betterbot/db generate`.
+6. **compilar**: ejecuta `pnpm build` con `DATABASE_URL` y `DATABASE_PROVIDER` de placeholder si no están definidos en el entorno.
+
+El progreso se guarda en `data/update-state.json` y la salida en `data/update.log`; un bloqueo en `data/update.lock` impide lanzar dos actualizaciones a la vez. Si algún paso falla, la actualización se detiene, se muestra el error y el panel no se reinicia.
+
+Si todo termina bien se crea `data/restart.flag` y se envía `SIGTERM` al proceso web. **El reinicio lo hace `scripts/start.mjs`**: borra el flag, detiene el bot, vuelve a preparar el standalone y relanza web y bot. Si arrancas la instancia con systemd o pm2 usando `pnpm start`, el supervisor es el mismo y gestiona el flag; si lanzas el servidor web por otro medio sin `scripts/start.mjs`, reinicia el servicio manualmente.
+
+### Docker y despliegues manuales
+
+- En Docker (o con `BETTERBOT_DEPLOY=docker`) el panel no ejecuta el actualizador y muestra las instrucciones para actualizar desde el host: `docker compose pull && docker compose up -d`.
+- En desarrollo o en despliegues que no son un checkout git oficial, la actualización automática no está disponible y el panel muestra los comandos manuales: `git fetch --tags && git checkout vX.Y.Z && pnpm install --frozen-lockfile && pnpm build`, seguidos de reiniciar el servicio.
 
 ## Comandos
 
@@ -182,6 +211,7 @@ Las migraciones se generan con Prisma y se aplican automáticamente durante la i
 | `APP_URL`           | Dirección pública de la instancia                                          | `http://localhost:3000`    |
 | `APP_KEY`           | Clave de cifrado para datos sensibles                                      | Generada en la instalación |
 | `GITHUB_TOKEN`      | Token opcional de GitHub para subir el límite de la API de actualizaciones | —                          |
+| `BETTERBOT_DEPLOY`  | Fuerza el modo de despliegue (por ejemplo `docker`)                        | Detectado automáticamente  |
 | `DATA_DIR`          | Directorio de datos de la instancia                                        | `data`                     |
 | `STORAGE_DIR`       | Directorio de archivos subidos                                             | `storage`                  |
 | `REDIS_URL`         | Conexión a Redis (modo escalable)                                          | —                          |
