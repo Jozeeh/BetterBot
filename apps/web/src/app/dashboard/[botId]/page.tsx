@@ -48,7 +48,13 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
                 status={
                   bot.status === 'online' ? 'online' : bot.status === 'error' ? 'error' : 'pending'
                 }
-                label={bot.status}
+                label={
+                  bot.status === 'online'
+                    ? 'En línea'
+                    : bot.status === 'error'
+                      ? 'Error'
+                      : 'Pendiente'
+                }
               />
               <Badge>
                 {bot._count.guilds === 1 ? '1 servidor' : `${bot._count.guilds} servidores`}
