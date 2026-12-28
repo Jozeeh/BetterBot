@@ -54,7 +54,12 @@ export default async function DashboardPage() {
                   <span className="block truncate text-sm font-medium text-text-primary">
                     {bot.name}
                   </span>
-                  <span className="mt-1 flex items-center gap-3">
+                  {bot.description && (
+                    <span className="mt-1 line-clamp-2 block text-xs text-text-secondary">
+                      {bot.description}
+                    </span>
+                  )}
+                  <span className="mt-2 flex flex-wrap items-center gap-3">
                     <StatusDot
                       status={
                         bot.status === 'online'
@@ -63,7 +68,13 @@ export default async function DashboardPage() {
                             ? 'error'
                             : 'pending'
                       }
-                      label={bot.status}
+                      label={
+                        bot.status === 'online'
+                          ? 'En línea'
+                          : bot.status === 'error'
+                            ? 'Error'
+                            : 'Pendiente'
+                      }
                     />
                     <Badge>{bot._count.guilds} servidores</Badge>
                   </span>
