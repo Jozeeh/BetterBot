@@ -1,4 +1,5 @@
 export { Button, Input, Select, Card, Alert, Badge, StatusDot } from './components';
+export { Avatar } from './avatar';
 export type {
   ButtonProps,
   InputProps,
@@ -8,3 +9,4 @@ export type {
   BadgeProps,
   StatusDotProps,
 } from './components';
+export type { AvatarProps } from './avatar';

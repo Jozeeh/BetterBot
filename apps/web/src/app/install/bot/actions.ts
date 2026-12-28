@@ -2,6 +2,7 @@
 
 import { isInstalled } from '@/lib/install/state';
 import { getSessionUser } from '@/lib/auth/session';
+import { buildBotAvatarUrl } from '@/lib/discord/avatar';
 
 const DISCORD_API = 'https://discord.com/api/v10';
 
@@ -9,6 +10,7 @@ export interface BotValidationResult {
   ok: boolean;
   message: string;
   name?: string;
+  avatarUrl?: string | null;
   inviteUrl?: string;
 }
 
@@ -42,7 +44,11 @@ export async function validateBotToken(payload: {
       return { ok: false, message: 'El token no es válido o ha sido revocado' };
     }
 
-    const user = (await response.json()) as { id: string; username: string };
+    const user = (await response.json()) as {
+      id: string;
+      username: string;
+      avatar?: string | null;
+    };
 
     if (user.id !== appId) {
       return { ok: false, message: 'El Application ID no coincide con el token' };
@@ -52,6 +58,7 @@ export async function validateBotToken(payload: {
       ok: true,
       message: 'Credenciales verificadas',
       name: user.username,
+      avatarUrl: buildBotAvatarUrl(user),
       inviteUrl: `https://discord.com/oauth2/authorize?client_id=${appId}&scope=bot%20applications.commands`,
     };
   } catch {

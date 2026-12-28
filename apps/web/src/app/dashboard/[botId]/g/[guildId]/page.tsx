@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Badge } from '@betterbot/ui';
+import { Avatar, Badge } from '@betterbot/ui';
 import { prisma } from '@betterbot/db/client';
 import { isAlwaysEnabled, isGuildModuleKey } from '@betterbot/db/modules';
 import { requireBotAccess } from '@/lib/auth/bot-access';
@@ -55,20 +55,29 @@ export default async function GuildPage({
         <span className="text-text-secondary">{guild.name}</span>
       </nav>
 
-      <header className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-text-primary">{guild.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <Badge>{guild.memberCount} miembros</Badge>
-            <Badge tone={guild.active ? 'success' : 'danger'}>
-              {guild.active ? 'Activo' : 'Inactivo'}
-            </Badge>
-            <Badge>{enabledModules.length} módulos activos</Badge>
+      <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-4">
+          <Avatar src={guild.iconUrl} name={guild.name} size="xl" shape="square" />
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold text-text-primary">{guild.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Badge>
+                {guild.memberCount === 1 ? '1 miembro' : `${guild.memberCount} miembros`}
+              </Badge>
+              <Badge tone={guild.active ? 'success' : 'danger'}>
+                {guild.active ? 'Activo' : 'Inactivo'}
+              </Badge>
+              <Badge>
+                {enabledModules.length === 1
+                  ? '1 módulo activo'
+                  : `${enabledModules.length} módulos activos`}
+              </Badge>
+            </div>
           </div>
         </div>
         <Link
           href={`/dashboard/${botId}/g/${guildId}/setup`}
-          className="inline-flex h-10 shrink-0 items-center rounded-md bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+          className="inline-flex h-10 shrink-0 items-center self-start rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
         >
           Configuración rápida
         </Link>

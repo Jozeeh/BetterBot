@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, LogOut, Menu, Server, Users, X } from 'lucide-react';
+import { Avatar } from '@betterbot/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { botModules, guildModules, type ModuleDefinition } from './modules';
 
@@ -19,36 +20,6 @@ export interface SidebarBot {
   status: string;
   avatarUrl: string | null;
   guilds: SidebarGuild[];
-}
-
-/** Iniciales para cuando no hay imagen disponible. */
-function initials(value: string): string {
-  const parts = value.trim().split(/\s+/);
-  if (parts.length >= 2 && parts[0] && parts[1]) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return value.slice(0, 2).toUpperCase();
-}
-
-function GuildAvatar({ guild }: { guild: SidebarGuild }) {
-  if (guild.iconUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={guild.iconUrl}
-        alt=""
-        width={20}
-        height={20}
-        className="size-5 shrink-0 rounded-full object-cover"
-      />
-    );
-  }
-
-  return (
-    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-overlay text-[9px] font-medium text-text-secondary">
-      {initials(guild.name)}
-    </span>
-  );
 }
 
 export function DashboardSidebar({
@@ -186,7 +157,7 @@ export function DashboardSidebar({
         ].join(' ')}
       >
         <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-4">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-white">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-on-accent">
             BB
           </span>
           <span className="text-sm font-semibold tracking-tight text-text-primary">BetterBot</span>
@@ -203,19 +174,10 @@ export function DashboardSidebar({
               className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm text-text-primary transition-colors hover:bg-surface-overlay"
             >
               <span className="flex min-w-0 items-center gap-2">
-                {activeBot?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={activeBot.avatarUrl}
-                    alt=""
-                    width={24}
-                    height={24}
-                    className="size-6 shrink-0 rounded-full object-cover"
-                  />
+                {activeBot ? (
+                  <Avatar src={activeBot.avatarUrl} name={activeBot.name} size="sm" />
                 ) : (
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-overlay text-[10px] font-medium text-text-secondary">
-                    {activeBot ? initials(activeBot.name) : '--'}
-                  </span>
+                  <Avatar src={null} name="--" size="sm" />
                 )}
                 <span className="truncate">{activeBot?.name ?? 'Selecciona un bot'}</span>
               </span>
@@ -242,27 +204,7 @@ export function DashboardSidebar({
                           : 'text-text-secondary hover:bg-surface-overlay',
                       ].join(' ')}
                     >
-                      {bot.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={bot.avatarUrl}
-                          alt=""
-                          width={16}
-                          height={16}
-                          className="size-4 shrink-0 rounded-full object-cover"
-                        />
-                      ) : (
-                        <span
-                          className={[
-                            'size-1.5 shrink-0 rounded-full',
-                            bot.status === 'online'
-                              ? 'bg-success'
-                              : bot.status === 'error'
-                                ? 'bg-danger'
-                                : 'bg-text-muted',
-                          ].join(' ')}
-                        />
-                      )}
+                      <Avatar src={bot.avatarUrl} name={bot.name} size="xs" />
                       <span className="truncate">{bot.name}</span>
                     </button>
                   </li>
@@ -292,7 +234,7 @@ export function DashboardSidebar({
               >
                 <span className="flex min-w-0 items-center gap-2">
                   {activeGuild ? (
-                    <GuildAvatar guild={activeGuild} />
+                    <Avatar src={activeGuild.iconUrl} name={activeGuild.name} size="xs" />
                   ) : (
                     <Server size={14} className="shrink-0 text-text-muted" />
                   )}
@@ -323,7 +265,7 @@ export function DashboardSidebar({
                             : 'text-text-secondary hover:bg-surface-overlay',
                         ].join(' ')}
                       >
-                        <GuildAvatar guild={guild} />
+                        <Avatar src={guild.iconUrl} name={guild.name} size="xs" />
                         <span className="truncate">{guild.name}</span>
                       </button>
                     </li>

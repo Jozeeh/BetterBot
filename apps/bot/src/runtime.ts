@@ -27,6 +27,7 @@ export interface BotRecord {
   name: string;
   discordAppId: string;
   tokenEnc: string;
+  avatarUrl?: string | null;
 }
 
 const INTENTS = [
@@ -175,6 +176,11 @@ export class BotRuntime {
   }
 
   private async onReady(): Promise<void> {
+    const avatarUrl =
+      this.bot.avatarUrl || !this.client.user
+        ? null
+        : this.client.user.displayAvatarURL({ extension: 'png', size: 128 });
+
     logger.info('Bot conectado', {
       botId: this.bot.id,
       tag: this.client.user?.tag,
@@ -189,8 +195,17 @@ export class BotRuntime {
         lastStartedAt: new Date(),
         lastHeartbeatAt: new Date(),
         shardCount: this.client.options.shardCount ?? 1,
+        ...(avatarUrl ? { avatarUrl } : {}),
       },
     });
+
+    if (avatarUrl) {
+      this.bot.avatarUrl = avatarUrl;
+      await prisma.botIdentity.updateMany({
+        where: { botId: this.bot.id, avatarUrl: null },
+        data: { avatarUrl },
+      });
+    }
 
     await this.syncGuilds();
     await this.registerCommands();
