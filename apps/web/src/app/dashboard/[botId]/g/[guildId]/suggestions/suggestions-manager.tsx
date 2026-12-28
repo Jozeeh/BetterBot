@@ -155,7 +155,7 @@ export function SuggestionsManager({
         </div>
 
         {items.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
+          <p className="rounded-lg border border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
             No hay sugerencias registradas.
           </p>
         ) : (

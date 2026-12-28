@@ -71,7 +71,7 @@ export function ModulesManager({
       {error && <Alert variant="danger">{error}</Alert>}
 
       {noneActive && (
-        <div className="rounded-lg border border-dashed border-border-strong px-4 py-8 text-center">
+        <div className="rounded-lg border border-border-strong px-4 py-8 text-center">
           <p className="text-sm font-medium text-text-primary">
             Ningún módulo opcional está activo
           </p>
@@ -118,8 +118,10 @@ export function ModulesManager({
                 }`}
               >
                 <span
-                  className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${
-                    checked ? 'translate-x-6' : 'translate-x-1'
+                  className={`inline-block size-4 rounded-full border transition-transform ${
+                    checked
+                      ? 'translate-x-6 border-on-accent bg-on-accent'
+                      : 'translate-x-1 border-border-strong bg-surface-raised'
                   }`}
                 />
               </button>

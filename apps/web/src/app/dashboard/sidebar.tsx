@@ -173,7 +173,7 @@ export function DashboardSidebar({
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          className="fixed inset-0 z-30 bg-overlay-scrim lg:hidden"
           aria-hidden="true"
         />
       )}

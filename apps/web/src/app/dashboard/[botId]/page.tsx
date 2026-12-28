@@ -93,7 +93,7 @@ export default async function BotPage({ params }: { params: Promise<{ botId: str
       <section className="mb-8">
         <h2 className="mb-3 text-sm font-medium text-text-primary">Servidores</h2>
         {bot.guilds.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
+          <p className="rounded-lg border border-border-strong px-4 py-8 text-center text-sm text-text-secondary">
             Este bot todavía no está en ningún servidor. Usa el enlace de invitación.
           </p>
         ) : (

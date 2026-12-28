@@ -36,7 +36,7 @@ export default async function DashboardPage() {
       </header>
 
       {bots.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-strong px-6 py-16 text-center">
+        <div className="rounded-lg border border-border-strong px-6 py-16 text-center">
           <p className="text-sm text-text-secondary">
             Todavía no hay bots conectados. Añade uno para empezar.
           </p>
