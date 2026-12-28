@@ -15,9 +15,27 @@ export const metadata: Metadata = {
   },
 };
 
+// Se ejecuta antes de pintar para fijar el tema guardado y evitar el parpadeo inicial.
+const themeInitScript = `(function () {
+  try {
+    var stored = window.localStorage.getItem('betterbot-theme');
+    var preference = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var theme = preference === 'dark' || (preference === 'system' && prefersDark) ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+  } catch (error) {
+    document.documentElement.dataset.theme = 'light';
+    document.documentElement.style.colorScheme = 'light';
+  }
+})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-dvh bg-surface text-text-primary">{children}</body>
     </html>
   );
