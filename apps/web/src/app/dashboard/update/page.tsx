@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { Badge, Button } from '@betterbot/ui';
+import { Markdown } from '@/components/markdown';
 import { getSessionUser } from '@/lib/auth/session';
 import { getUpdateStatus } from '@/lib/update/check';
 import { detectDeployment, isValidReleaseTag, normalizeReleaseTag } from '@/lib/update/deployment';
@@ -127,9 +128,11 @@ export default async function UpdatePage() {
               Ver release en GitHub
             </a>
           </div>
-          <p className="whitespace-pre-line break-words text-sm text-text-secondary">
-            {release.notes || 'Esta release no incluye notas.'}
-          </p>
+          {release.notes ? (
+            <Markdown markdown={release.notes} />
+          ) : (
+            <p className="text-sm text-text-secondary">Esta release no incluye notas.</p>
+          )}
         </section>
       ) : null}
     </main>
