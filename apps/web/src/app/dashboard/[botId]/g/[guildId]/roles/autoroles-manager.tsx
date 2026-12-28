@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Badge, Button, Input } from '@betterbot/ui';
+import { Alert, Button, Input } from '@betterbot/ui';
 import { addAutorole, addTimedRole, removeAutorole, removeTimedRole } from './actions';
 
 export interface AutoroleEntry {

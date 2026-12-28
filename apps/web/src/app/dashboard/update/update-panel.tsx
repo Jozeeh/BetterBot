@@ -45,34 +45,36 @@ export function UpdatePanel({ deployment, tag, initialState }: UpdatePanelProps)
   const [logLines, setLogLines] = useState<string[]>([]);
   const [polling, setPolling] = useState(initialState?.status === 'running');
   const [starting, setStarting] = useState(false);
-  const [actionState, formAction, pending] = useActionState(startUpdate, null);
-  const finishedHereRef = useRef(false);
+  const [finishedHere, setFinishedHere] = useState(false);
   const nullPollsRef = useRef(0);
+  const [actionState, formAction, pending] = useActionState(
+    async (previousState: { ok: boolean; error?: string } | null, formData: FormData) => {
+      const result = await startUpdate(previousState, formData);
+      if (result.ok) {
+        setFinishedHere(false);
+        nullPollsRef.current = 0;
+        setUpdateState(null);
+        setLogLines([]);
+        setStarting(true);
+        setPolling(true);
+      }
+      return result;
+    },
+    null,
+  );
 
   const canAutoUpdate =
     deployment.mode === 'git' && deployment.clean && deployment.canUpdate && Boolean(tag);
 
   useEffect(() => {
-    if (!actionState?.ok) {
-      return;
-    }
-    finishedHereRef.current = false;
-    nullPollsRef.current = 0;
-    setUpdateState(null);
-    setLogLines([]);
-    setStarting(true);
-    setPolling(true);
-  }, [actionState]);
-
-  useEffect(() => {
-    if (!shouldReloadAfterDone(updateState?.status ?? null, finishedHereRef.current)) {
+    if (!shouldReloadAfterDone(updateState?.status ?? null, finishedHere)) {
       return;
     }
     const timer = setTimeout(() => {
       window.location.reload();
     }, RELOAD_AFTER_DONE_MS);
     return () => clearTimeout(timer);
-  }, [updateState?.status]);
+  }, [updateState?.status, finishedHere]);
 
   useEffect(() => {
     if (!polling) {
@@ -97,7 +99,7 @@ export function UpdatePanel({ deployment, tag, initialState }: UpdatePanelProps)
           nullPollsRef.current = nextNullPollCount(nullPollsRef.current, data.state);
           setStarting(false);
           if (data.state.status === 'done') {
-            finishedHereRef.current = true;
+            setFinishedHere(true);
           }
           setUpdateState(data.state);
         } else {
@@ -215,7 +217,7 @@ export function UpdatePanel({ deployment, tag, initialState }: UpdatePanelProps)
         <div className="mt-5 border-t border-border-subtle pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-text-primary">
-              {panelStatusMessage(updateState, starting, finishedHereRef.current)}
+              {panelStatusMessage(updateState, starting, finishedHere)}
             </p>
             {updateState && (
               <Badge
