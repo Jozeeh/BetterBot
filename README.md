@@ -74,7 +74,7 @@ Para iniciar sesión se puede usar el correo o el nombre de usuario indistintame
 
 El panel comprueba si hay una versión más reciente publicada en GitHub consultando la última release del repositorio oficial (`Jozeeh/BetterBot`). La respuesta se guarda en caché durante una hora y se puede forzar desde **Actualizaciones** (`/dashboard/update`), una página visible solo para el administrador de la instancia.
 
-- Muestra la versión actual, la última versión publicada, la fecha de publicación y las notas de la release en texto plano, con enlace a la release en GitHub.
+- Muestra la versión actual, la última versión publicada, la fecha de publicación y las notas de la release con formato Markdown, con enlace a la release en GitHub.
 - Indica si estás en la última versión, si hay una versión nueva disponible, si todavía no hay releases publicadas o si no se pudo comprobar.
 - El enlace **Actualizaciones** de la barra lateral muestra un indicador «Nueva» cuando hay una actualización disponible.
 - La variable opcional `GITHUB_TOKEN` sube el límite de peticiones de la API de GitHub; sin ella funciona igual con el límite público. Con `UPDATE_REPO=owner/repo` se puede consultar otro repositorio.
