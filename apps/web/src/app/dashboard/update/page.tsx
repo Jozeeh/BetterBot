@@ -117,7 +117,7 @@ export default async function UpdatePage() {
               Ver release en GitHub
             </a>
           </div>
-          <p className="whitespace-pre-line text-sm text-text-secondary">
+          <p className="whitespace-pre-line break-words text-sm text-text-secondary">
             {release.notes || 'Esta release no incluye notas.'}
           </p>
         </section>
