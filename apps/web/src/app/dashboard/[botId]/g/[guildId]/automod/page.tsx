@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import { prisma } from '@betterbot/db/client';
 import { requireGuildAccess } from '@/lib/auth/bot-access';
 import { isPunishmentType, type Punishment } from '@betterbot/discord';

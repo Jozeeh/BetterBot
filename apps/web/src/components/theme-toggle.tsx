@@ -1,7 +1,7 @@
 'use client';
 
 import { Monitor, Moon, Sun } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import {
   applyTheme,
   readThemePreference,
@@ -9,6 +9,21 @@ import {
   saveThemePreference,
   type ThemePreference,
 } from '@/lib/theme';
+
+const THEME_CHANGE_EVENT = 'betterbot-theme-change';
+
+function subscribeThemePreference(onStoreChange: () => void): () => void {
+  window.addEventListener('storage', onStoreChange);
+  window.addEventListener(THEME_CHANGE_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener('storage', onStoreChange);
+    window.removeEventListener(THEME_CHANGE_EVENT, onStoreChange);
+  };
+}
+
+function getServerPreference(): ThemePreference | null {
+  return null;
+}
 
 const options: Array<{
   value: ThemePreference;
@@ -23,11 +38,11 @@ const options: Array<{
 const darkQuery = '(prefers-color-scheme: dark)';
 
 export function ThemeToggle() {
-  const [preference, setPreference] = useState<ThemePreference | null>(null);
-
-  useEffect(() => {
-    setPreference(readThemePreference());
-  }, []);
+  const preference = useSyncExternalStore(
+    subscribeThemePreference,
+    readThemePreference,
+    getServerPreference,
+  );
 
   useEffect(() => {
     if (!preference) {
@@ -47,8 +62,8 @@ export function ThemeToggle() {
   }, [preference]);
 
   function choose(next: ThemePreference) {
-    setPreference(next);
     saveThemePreference(next);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
     applyTheme(resolveTheme(next, window.matchMedia(darkQuery).matches));
   }
 

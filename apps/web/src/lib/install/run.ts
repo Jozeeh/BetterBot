@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { prisma, resetPrismaClient } from '@betterbot/db/client';
-import { resolveFromRoot, workspaceRoot } from '../paths';
+import { workspaceRoot } from '../paths';
 import { isInstalled, lockInstall, readInstallState, type InstallState } from './state';
 import { hashPassword } from '../auth/password';
 import { encryptSecret } from '../crypto/secrets';

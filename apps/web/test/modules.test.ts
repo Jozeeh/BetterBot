@@ -8,8 +8,8 @@ const guildDir = resolve(dashboard, 'g/[guildId]');
 
 describe('módulos de la barra lateral', () => {
   it('cada módulo de servidor anunciado tiene su página', () => {
-    for (const module of guildModules) {
-      expect(existsSync(resolve(guildDir, module.href, 'page.tsx')), module.href).toBe(true);
+    for (const mod of guildModules) {
+      expect(existsSync(resolve(guildDir, mod.href, 'page.tsx')), mod.href).toBe(true);
     }
   });
 
@@ -19,18 +19,18 @@ describe('módulos de la barra lateral', () => {
       .filter((entry) => existsSync(resolve(guildDir, entry.name, 'page.tsx')))
       .map((entry) => entry.name)
       .sort();
-    const announced = guildModules.map((module) => module.href).sort();
+    const announced = guildModules.map((mod) => mod.href).sort();
     expect(announced).toEqual(pages);
   });
 
   it('cada módulo de bot anunciado tiene su página', () => {
-    for (const module of botModules) {
-      expect(existsSync(resolve(dashboard, module.href, 'page.tsx')), module.key).toBe(true);
+    for (const mod of botModules) {
+      expect(existsSync(resolve(dashboard, mod.href, 'page.tsx')), mod.key).toBe(true);
     }
   });
 
   it('no repite claves', () => {
-    const keys = [...guildModules, ...botModules].map((module) => module.key);
+    const keys = [...guildModules, ...botModules].map((mod) => mod.key);
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

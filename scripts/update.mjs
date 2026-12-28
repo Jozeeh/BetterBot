@@ -237,7 +237,7 @@ try {
   });
 
   await runStep('cambiar versión', async () => {
-    return runChecked('git', ['checkout', '--detach', tag], { cwd: repoRoot }, `En ${tag}`);
+    return runChecked('git', ['checkout', '-B', 'deploy', tag], { cwd: repoRoot }, `En ${tag}`);
   });
 
   await runStep('instalar dependencias', async () => {

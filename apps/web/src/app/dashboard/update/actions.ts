@@ -32,7 +32,10 @@ export async function refreshUpdateStatus(): Promise<void> {
  * permite y hay una release más reciente válida.
  */
 export async function startUpdate(
+  // Firma que exige useActionState; el servidor no usa estos argumentos.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _previousState: { ok: boolean; error?: string } | null,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _formData: FormData,
 ): Promise<{ ok: boolean; error?: string }> {
   const user = await getSessionUser();
