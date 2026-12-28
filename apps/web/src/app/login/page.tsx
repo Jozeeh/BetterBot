@@ -45,11 +45,11 @@ export default async function LoginPage({
   }
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center px-6 py-12">
+    <main className="relative flex min-h-dvh items-center justify-center bg-surface px-6 py-12">
       <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-sm">
+      <div className="w-full max-w-sm rounded-lg border border-border-subtle bg-surface-raised p-6 sm:p-8">
         <div className="mb-8 flex items-center gap-3">
           <span className="flex size-9 items-center justify-center rounded-md bg-accent text-sm font-bold text-white">
             BB

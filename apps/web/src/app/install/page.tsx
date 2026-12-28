@@ -63,8 +63,8 @@ export default async function RequirementsPage() {
               <span
                 className={
                   check.passed
-                    ? 'mt-0.5 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-medium text-success'
-                    : 'mt-0.5 rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-medium text-danger'
+                    ? 'mt-0.5 rounded-md bg-success/15 px-2.5 py-0.5 text-xs font-medium text-success'
+                    : 'mt-0.5 rounded-md bg-danger/15 px-2.5 py-0.5 text-xs font-medium text-danger'
                 }
               >
                 {check.passed ? dict.install.requirements.passed : dict.install.requirements.failed}
