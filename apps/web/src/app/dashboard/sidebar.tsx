@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, LogOut, Menu, Server, Users, X } from 'lucide-react';
 import { Avatar } from '@betterbot/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { APP_VERSION } from '@/lib/version';
 import { botModules, guildModules, type ModuleDefinition } from './modules';
 
 export interface SidebarGuild {
@@ -347,7 +348,10 @@ export function DashboardSidebar({
             <ThemeToggle />
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-xs text-text-secondary">{user.username}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-xs text-text-secondary">{user.username}</span>
+              <span className="shrink-0 text-[10px] text-text-muted">v{APP_VERSION}</span>
+            </span>
             <form action="/api/logout" method="post">
               <button
                 type="submit"
